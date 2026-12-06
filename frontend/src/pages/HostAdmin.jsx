@@ -5,10 +5,11 @@ import { Toasts, useToasts } from "../components/Toasts";
 import UpdatesTab from "./UpdatesTab";
 import AppearanceTab from "./AppearanceTab";
 import BackupsTab from "./BackupsTab";
+import BackupServerTab from "./BackupServerTab";
 import HistoryTab from "./HistoryTab";
 import Timeline from "../components/Timeline";
 
-const TABS = [["events", "Events"], ["history", "Song history"], ["themes", "Themes"], ["youtube", "YouTube"], ["appearance", "Appearance"], ["updates", "Updates"], ["backups", "Backups"], ["security", "Security"]];
+const TABS = [["events", "Events"], ["history", "Song history"], ["themes", "Themes"], ["youtube", "YouTube"], ["appearance", "Appearance"], ["updates", "Updates"], ["backups", "Backups"], ["ha", "Backup server"], ["security", "Security"]];
 
 function ThemesTab({ push }) {
   const [themes, setThemes] = useState([]);
@@ -373,10 +374,14 @@ function SecurityTab({ push }) {
 }
 
 export default function HostAdmin() {
-  const [tab, setTab] = useState("events");
+  // A backup server on standby opens on its own tab: the others need the serving server's data.
+  const [tab, setTab] = useState(null);
   const [info, setInfo] = useState({ version: null, update: null });
   const { toasts, push } = useToasts();
   useEffect(() => {
+    api("/api/health")
+      .then((h) => setTab(h.backup_server && !h.backup_server.serving ? "ha" : "events"))
+      .catch(() => setTab("events"));
     api("/api/host/session").then((s) => setInfo((i) => ({ ...i, version: s.version }))).catch(() => {});
     api("/api/host/updates")
       .then((u) => setInfo((i) => ({ ...i, update: u.update_available ? u.latest.version : null })))
@@ -409,6 +414,7 @@ export default function HostAdmin() {
       {tab === "appearance" && <AppearanceTab push={push} />}
       {tab === "updates" && <UpdatesTab push={push} loadedVersion={info.version} />}
       {tab === "backups" && <BackupsTab push={push} />}
+      {tab === "ha" && <BackupServerTab push={push} />}
       {tab === "security" && <SecurityTab push={push} />}
       <Toasts toasts={toasts} />
     </main>

@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.18.0] - 2026-12-06
+### Added
+- **Backup server.** A second Karoulette, for example the home NAS behind a VPS, keeps a live copy of the database and takes over by itself if the serving one goes down, even mid-event. See README "Backup server".
+  - The copy goes through a storage bucket (Backblaze B2, R2, S3 or MinIO) with Litestream, now built into the image. The standby is a few seconds behind.
+  - Cloudflare Load Balancing sends guests to the serving server. The standby only takes over when the other server has been unreachable for `HA_AUTO_FAILOVER_SECONDS` (default 60) **and** Cloudflare's health checks agree, then switches the other server's pool off.
+  - A server that comes back after a takeover stands by instead of serving old data.
+  - Phones and the TV reconnect by themselves; singers keep their tokens and their place.
+- **Host admin → Backup server**: which server is serving, the other server, how fresh the copy is, Cloudflare's view, a takeover countdown and history. **Switch to the other server** (planned, nothing lost) and **Take over anyway** (when the other server is unreachable) work from a phone, with no terminal needed. A standby's Host admin opens on this tab.
+- Help: "Can a second server take over if the main one goes down?"
+
+### Security
+- The image installs all of Debian's pending security updates at build time, not just zlib: the current `python:3.13-slim` lacks OpenSSL 3.5.10 (CVE-2026-107494, CVE-2026-124709) and a zstd fix (CVE-2026-124851).
+- Litestream is built from source in the image with go-jose 4.1.6 and Go 1.26.11, because its release binary carries a HIGH go-jose advisory (CVE-2026-116587).
+- React Router 7.18.7 fixes two high-severity advisories (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj). Karoulette doesn't render on the server, so the denial-of-service one didn't apply, but the audit now passes.
+
+### Upgrade notes
+- Nothing changes unless you set `HA_PEER_URL`, `HA_SECRET` and `HA_REPLICA_URL` (see `.env.example`).
+
 ## [0.17.1] - 2026-11-17
 ### Fixed
 - **Host PINs with symbols now work.** Docker Compose drops `$` and the letters after it from unquoted `.env` values, and cuts a value at ` #`.

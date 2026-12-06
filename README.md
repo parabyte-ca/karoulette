@@ -43,6 +43,7 @@ Karoulette runs your karaoke party from one TV and everyone's phones. The TV (ho
 - **Banner photo**: Main Stage's band photo, or upload your own and show it with any skin. It runs across the top of the TV, behind the QR and smoke break screens, on the recap, on guests' phones and in the preview when the join link is shared.
 - **Backups in Host admin**: make and download a backup any time, restore one from the list (including the automatic pre-upgrade backups) or from a file. The current database is saved first, so a restore can be undone.
 - **Health check** at `/api/health` that checks the database (for Docker and monitors like Uptime Kuma; see below).
+- **Backup server**: a second Karoulette (say, home behind a VPS) keeps a live copy and takes over by itself, even mid-event, when Cloudflare confirms the main one is down. Switch back with one button in Host admin → Backup server. See [Backup server](#backup-server).
 - **Updates from the admin page** (same model as project-glasshaus): a daily check for new GitHub releases, the running version and any new release shown in Host admin, release notes, and a one-click **Upgrade** that a small host helper carries out with a database backup, health check and automatic rollback.
 - **Security**: host PIN (PBKDF2-hashed, HttpOnly signed session cookie), rate-limited search/join/login, validated inputs, API key never sent to browsers.
 - Automated tests: backend unit and API tests, plus **browser tests** (Playwright) that drive a TV, phones and the host remote against a real server on every pull request. Demo seed script included.
@@ -132,6 +133,48 @@ All settings live in `.env` (see `.env.example`).
 
 **Monitoring with Uptime Kuma**: add a monitor of type **HTTP(s) - Keyword**, URL `http://<nas-ip>:8095/api/health`, keyword `"status":"ok"`, interval 60 seconds. It returns 200 only when the app and its database answer, and 503 otherwise. The response also lists the version, active events and live connections (or use a **HTTP(s) - Json Query** monitor with `status` = `ok`). Docker's own health check uses the same endpoint.
 
+## Backup server
+
+Run a second Karoulette that keeps a live copy of the database and takes over by itself if the main one goes down, even in the middle of an event. Guests keep their place in the queue, and phones and the TV reconnect on their own. A typical pair is a VPS (main) and the home NAS (backup).
+
+**How it works**
+- The serving server streams every change to a storage bucket with [Litestream](https://litestream.io) (built into the image). The standby follows the bucket and stays a few seconds behind.
+- Cloudflare Load Balancing sends guests to whichever server's pool is switched on. Only the serving server's pool is on.
+- If the standby can't reach the serving server for `HA_AUTO_FAILOVER_SECONDS` **and** Cloudflare's health checks agree it's down, the standby switches the other pool off and its own on, and serves from its copy. If Cloudflare still reaches the other server, it doesn't take over: the problem is its own link.
+- Moving back is never automatic: press **Switch** in **Host admin → Backup server** on either server. A planned switch sends the last changes first, so nothing is lost.
+- A server that comes back after the other took over sees the newer switch number and stands by instead of serving old data.
+
+**What you need**
+1. An S3-compatible bucket (Backblaze B2, Cloudflare R2, AWS S3, MinIO) and a key that can read and write it.
+2. Cloudflare Load Balancing on your zone: one **pool per server**, each with one origin (for example the server's own tunnel hostname, `karaoke-vps.example.ca` and `karaoke-home.example.ca`), a **monitor** on `GET /api/health` expecting 200, and a load balancer on your public hostname with both pools.
+3. A Cloudflare API token with **Account › Load Balancing: Monitors and Pools › Edit**, plus your account ID and the two pool IDs.
+4. The **same** `SECRET_KEY` and `HOST_PIN` on both servers, so host sessions and singers' tokens work on either.
+5. A long random `HA_SECRET`, the same on both (`openssl rand -hex 32`). The servers sign every call to each other with it.
+
+**`.env` on each server** (the other server's values mirrored):
+
+| Variable | Example (VPS) | Purpose |
+|---|---|---|
+| `HA_NODE_NAME` | `vps` | This server's name in Host admin and in the bucket |
+| `HA_PRIORITY` | `1` | Lower comes first if both are standing by |
+| `HA_INITIAL_ROLE` | `primary` | `primary` or `standby` on its very first start; after that it remembers |
+| `HA_PEER_URL` | `https://karaoke-home.example.ca` | The other server's own address (not the load-balanced one) |
+| `HA_SECRET` | _(64 hex characters)_ | Shared secret for calls between the servers |
+| `HA_REPLICA_URL` | `s3://karaoke/karoulette?endpoint=s3.us-west-004.backblazeb2.com&region=us-west-004` | Bucket and folder for the copy |
+| `LITESTREAM_ACCESS_KEY_ID` / `LITESTREAM_SECRET_ACCESS_KEY` | | Bucket key |
+| `CF_API_TOKEN` / `CF_ACCOUNT_ID` | | Cloudflare token and account |
+| `HA_POOL_ID` / `HA_PEER_POOL_ID` | | This server's pool and the other server's pool |
+| `HA_AUTO_FAILOVER_SECONDS` | `60` | How long the other server must be down before taking over; `0` = switch by hand only |
+| `HA_CHECK_SECONDS` | `10` | How often the servers check on each other |
+
+Without `HA_PEER_URL`, `HA_SECRET` and `HA_REPLICA_URL`, Karoulette runs on its own as before. Without the Cloudflare settings it still copies the data and lets you switch by hand, but never takes over by itself (it can't tell a dead server from a broken link).
+
+**Cloudflare Access**: if you put `/host*` and `/api/host/*` behind Access, leave `/api/ha/*` and `/api/health` on each server's own hostname open (a Bypass policy): the servers call each other there, and Cloudflare's monitor checks `/api/health`.
+
+**First time** (moving an existing home install to a VPS): set the home server to `HA_INITIAL_ROLE=primary` and the VPS to `standby`, start both, wait until **Host admin → Backup server** on the VPS shows a copy a few seconds old, then press **Switch to the other server** on the home server. The VPS now serves and the home server stands by.
+
+While a server stands by, guests who reach it directly see "standing by" and their phones retry; its Host admin opens on the Backup server tab.
+
 ## Security
 
 - **Report a vulnerability** privately: GitHub > Security > Report a vulnerability (see [SECURITY.md](SECURITY.md)).
@@ -164,6 +207,7 @@ All settings live in `.env` (see `.env.example`).
 - **Appearance**: live mini-mockups of each colour scheme; one click switches every screen. Upload a banner photo (JPEG, PNG or WebP, up to 8 MB), remove it, or show it with every skin.
 - **Updates**: running version, latest release and notes, check now, one-click upgrade with live progress and log.
 - **Backups**: make and download a backup, restore from the list or a file, delete old ones. Backups include the uploaded banner.
+- **Backup server**: which server serves guests, the other server, copy freshness, Cloudflare's view and history; **Switch to the other server**, **Switch here** and **Take over anyway** (see [Backup server](#backup-server)).
 - **Security**: change the PIN (when not set by `HOST_PIN`), sign out.
 
 ### Demo data

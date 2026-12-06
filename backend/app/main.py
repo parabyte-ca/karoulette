@@ -6,6 +6,7 @@ import contextlib
 import html
 import csv
 import io
+import json
 import logging
 import os
 import re
@@ -28,6 +29,8 @@ from .config import Settings
 from .db import Database
 from .engine import REACTIONS, Engine, EngineError
 from .engine.core import ACTOR
+from .ha import HA, PEER_HEADER, HAError
+from .ha.peer import PeerError
 from .push import PushService
 from .ratelimit import RateLimiter
 from .updates import UpdateError, UpdateService
@@ -215,6 +218,10 @@ class PushEndpointIn(BaseModel):
     endpoint: str = Field(max_length=1000)
 
 
+class SwitchServerIn(BaseModel):
+    force: bool = False
+
+
 class PlayerIn(BaseModel):
     item_id: int
     state: str = Field(pattern=r"^(ended|error)$")
@@ -240,7 +247,7 @@ STATIC_FILES: dict[str, str | None] = {  # files served from the site root, with
 
 def create_app(settings: Settings | None = None, start_ticker: bool = True,
                youtube: YouTubeService | None = None, updates: UpdateService | None = None,
-               push: PushService | None = None) -> FastAPI:
+               push: PushService | None = None, ha_parts: dict | None = None) -> FastAPI:
     settings = settings or Settings()
     settings.ensure()
     db = Database(settings.db_path)
@@ -316,6 +323,8 @@ def create_app(settings: Settings | None = None, start_ticker: bool = True,
         purge_at = asyncio.get_running_loop().time() + 30
         while True:
             await asyncio.sleep(1)
+            if not ha.serving:  # a standby's database is a stale copy: leave it alone
+                continue
             try:
                 await run(engine.tick)  # Superset votes that have run out of time
                 loop_time = asyncio.get_running_loop().time()
@@ -327,14 +336,35 @@ def create_app(settings: Settings | None = None, start_ticker: bool = True,
             except Exception:  # keep the ticker alive no matter what
                 log.exception("Ticker error")
 
+    async def refresh_after_db_change() -> None:
+        """The live database was replaced (a restore, or the backup server taking over)."""
+        engine.seed_themes()
+        engine.upgrade_event_configs()
+        auth.init_pin(db, settings.host_pin)  # a PIN set in .env still works after restoring
+        pusher.load_key()  # phones restored with the backup subscribed with its key
+        await broadcast([], set(hub.rooms))
+
+    async def disconnect_everyone() -> None:
+        """Close every live connection so phones and the TV reconnect (to whichever server is serving)."""
+        for room in list(hub.rooms.values()):
+            for client in list(room):
+                with contextlib.suppress(Exception):
+                    await client.ws.close(code=1012)
+        hub.rooms.clear()
+
+    ha = HA(settings, db, lock=lock, refresh=refresh_after_db_change, disconnect=disconnect_everyone,
+            **(ha_parts or {}))
+
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):
         task = asyncio.create_task(ticker()) if start_ticker else None
+        await ha.start()
         log.info("Karoulette v%s ready. Data: %s. Search mode: %s", settings.version, settings.data_path,
                  yt.quota_status()["mode"])
         log.info("Client addresses are taken from X-Forwarded-For only when sent by: %s",
                  os.getenv("FORWARDED_ALLOW_IPS", "127.0.0.1"))
         yield
+        await ha.stop()
         if task:
             task.cancel()
         for pending in list(pending_state.values()):
@@ -351,8 +381,22 @@ def create_app(settings: Settings | None = None, start_ticker: bool = True,
     app.state.engine, app.state.db, app.state.settings, app.state.hub = engine, db, settings, hub
     app.state.push = pusher
     app.state.limits = limits
+    app.state.ha = ha
 
     csp_mode = os.getenv("CSP_MODE", "report").strip().lower()
+
+    # While this server is the backup standing by (or mid-switch), only these work; the rest answer 503.
+    STANDBY_OPEN = ("/api/health", "/api/ha/", "/api/host/login", "/api/host/logout", "/api/host/session",
+                    "/api/host/ha")
+
+    @app.middleware("http")
+    async def standby_gate(request: Request, call_next):
+        path = request.url.path
+        if not ha.serving and path.startswith("/api/") and not path.startswith(STANDBY_OPEN):
+            detail = ("Switching servers: try again in a moment." if ha.phase in ("switching", "starting")
+                      else "This is the backup server, standing by. Karoulette is running on the other server.")
+            return JSONResponse({"detail": detail, "standby": True}, status_code=503, headers={"Retry-After": "5"})
+        return await call_next(request)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -424,8 +468,11 @@ def create_app(settings: Settings | None = None, start_ticker: bool = True,
             log.error("Health check: database error: %s", exc)
             return JSONResponse({"status": "error", "version": settings.version, "database": "error"},
                                 status_code=503)
-        return {"status": "ok", "version": settings.version, "database": "ok", "active_events": active,
-                "connections": sum(len(c) for c in hub.rooms.values()), "uptime_s": int(time.time() - started_at)}
+        out = {"status": "ok", "version": settings.version, "database": "ok", "active_events": active,
+               "connections": sum(len(c) for c in hub.rooms.values()), "uptime_s": int(time.time() - started_at)}
+        if ha.enabled:
+            out["backup_server"] = {"node": ha.node, "phase": ha.phase, "serving": ha.serving}
+        return out
 
     @app.get("/api/public/events/{code}")
     async def public_event(code: str):
@@ -994,11 +1041,7 @@ def create_app(settings: Settings | None = None, start_ticker: bool = True,
         return {"ok": True}
 
     async def after_restore(result: dict) -> dict:
-        engine.seed_themes()
-        engine.upgrade_event_configs()
-        auth.init_pin(db, settings.host_pin)  # a PIN set in .env still works after restoring
-        pusher.load_key()  # phones restored with the backup subscribed with its key
-        await broadcast([], set(hub.rooms))
+        await refresh_after_db_change()
         log.info("Restored %s (saved the previous database as %s)", result["restored"], result["safety_backup"])
         return result
 
@@ -1021,6 +1064,66 @@ def create_app(settings: Settings | None = None, start_ticker: bool = True,
         async with lock:
             result = backup_call(backups.restore, name)
         return await after_restore(result)
+
+    # ------------------------------------------------------------------ backup server
+
+    async def peer_body(request: Request) -> dict:
+        """Only the other Karoulette server, signing with HA_SECRET, gets past here."""
+        if not ha.enabled:
+            raise HTTPException(404, "The backup server isn't set up.")
+        body = await request.body()
+        if not ha.verifier.check(request.headers.get(PEER_HEADER), request.method, request.url.path, body):
+            log.warning("Backup server: refused an unsigned or stale request from %s", client_ip(request))
+            raise HTTPException(403, "Not signed by the other server.")
+        try:
+            return json.loads(body) if body else {}
+        except ValueError as exc:
+            raise HTTPException(400, "Not JSON.") from exc
+
+    @app.get("/api/ha/status")
+    async def ha_peer_status(request: Request):
+        await peer_body(request)
+        return ha.peer_payload()
+
+    @app.post("/api/ha/promote")
+    async def ha_peer_promote(request: Request):
+        data = await peer_body(request)
+        try:
+            return await ha.promote(planned=True, epoch=int(data.get("epoch") or 0), source=data.get("source"),
+                                    heartbeat=data.get("heartbeat"),
+                                    reason="Took over from the other server (a planned switch).")
+        except HAError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.post("/api/ha/handover")
+    async def ha_peer_handover(request: Request):
+        await peer_body(request)
+        try:
+            return await ha.handover()
+        except HAError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/api/host/ha", dependencies=host)
+    async def ha_status():
+        return ha.status()
+
+    @app.post("/api/host/ha/switch", dependencies=host)
+    async def ha_switch(body: SwitchServerIn):
+        if not ha.enabled:
+            raise HTTPException(404, "The backup server isn't set up.")
+        try:
+            if ha.serving:
+                await ha.handover()
+            else:
+                await ha.switch_here(force=body.force)
+        except HAError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except PeerError as exc:  # the other server's answer, relayed
+            raise HTTPException(502, f"The switch didn't happen: {exc}") from exc
+        except Exception as exc:  # noqa: BLE001  (details go to the log, not the browser)
+            log.exception("Switching servers failed")
+            raise HTTPException(500, "The switch didn't happen. The server log has the details.") from exc
+        return ha.status()
 
     @app.get("/api/host/updates", dependencies=host)
     async def updates_status():
@@ -1094,6 +1197,9 @@ def create_app(settings: Settings | None = None, start_ticker: bool = True,
 
     @app.websocket("/ws/{code}")
     async def websocket(ws: WebSocket, code: str):
+        if not ha.serving:
+            await ws.close(code=1013)  # try again later: the other server is (or is becoming) the one serving
+            return
         try:
             ev = engine.event_by_code(code)
         except EngineError:

@@ -342,6 +342,10 @@ test("Superset ideas on phones and backups in Host admin", async ({ browser }) =
   const names = (await (await api.get("/api/host/events")).json()).map((e) => e.name);
   expect(names).not.toContain("Made after the backup");
   expect(names).toContain("Ideas Night");
+
+  // Without a second server, the Backup server tab says how to set one up.
+  await admin.getByRole("button", { name: "Backup server", exact: true }).click();
+  await expect(admin.locator(".card")).toContainText("No backup server is set up");
 });
 
 test("Main Stage banner on the TV and phones, a swapped-in upload and the join link preview", async ({ browser, request }) => {
