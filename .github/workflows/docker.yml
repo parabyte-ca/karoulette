@@ -24,6 +24,13 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: backend/requirements-dev.txt
+      - name: Litestream (for the backup server tests; same release and checksum as the image)
+        run: |
+          curl -fsSL -o /tmp/litestream.tar.gz \
+            https://github.com/benbjohnson/litestream/releases/download/v0.5.19/litestream-0.5.19-linux-x86_64.tar.gz
+          echo "35d6df14ea5462e442a56f819318a6fd305ae7d9f8a5d9b71b27662124c2ec87  /tmp/litestream.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/litestream.tar.gz -C /tmp litestream
+          echo "LITESTREAM_BIN=/tmp/litestream" >> "$GITHUB_ENV"
       - name: Backend tests
         working-directory: backend
         run: |

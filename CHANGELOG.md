@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.18.0] - 2026-12-06
+### Added
+- **Backup server.** A second Karoulette, for example the home NAS behind a VPS, keeps a live copy of the database and takes over by itself if the serving one goes down, even mid-event. See README "Backup server".
+  - The copy goes through a storage bucket (Backblaze B2, R2, S3 or MinIO) with Litestream, now built into the image. The standby is a few seconds behind.
+  - Cloudflare Load Balancing sends guests to the serving server. The standby only takes over when the other server has been unreachable for `HA_AUTO_FAILOVER_SECONDS` (default 60) **and** Cloudflare's health checks agree, then switches the other server's pool off.
+  - A server that comes back after a takeover stands by instead of serving old data.
+  - Phones and the TV reconnect by themselves; singers keep their tokens and their place.
+- **Host admin → Backup server**: which server is serving, the other server, how fresh the copy is, Cloudflare's view, a takeover countdown and history. **Switch to the other server** (planned, nothing lost) and **Take over anyway** (when the other server is unreachable) work from a phone, with no terminal needed. A standby's Host admin opens on this tab.
+- Help: "Can a second server take over if the main one goes down?"
+
+### Upgrade notes
+- Nothing changes unless you set `HA_PEER_URL`, `HA_SECRET` and `HA_REPLICA_URL` (see `.env.example`).
+
 ## [0.17.1] - 2026-11-17
 ### Fixed
 - **Host PINs with symbols now work.** Docker Compose drops `$` and the letters after it from unquoted `.env` values, and cuts a value at ` #`.

@@ -264,6 +264,11 @@ export const HOST_HELP = [
       { id: "backups", q: "How do I back up?", a: [
         "Host admin → Backups: make one, download it, or restore. Backups include the banner photo, the PIN hash and the alert signing key, so keep them somewhere safe.",
       ] },
+      { id: "backup-server", q: "Can a second server take over if the main one goes down?", a: [
+        "Yes. Set up a backup server (README, \"Backup server\"): it keeps a live copy a few seconds behind and takes over by itself once Cloudflare confirms the main server is down. Phones and the TV reconnect on their own and singers keep their place.",
+        "Host admin → Backup server shows which server is serving, how fresh the copy is, and what Cloudflare sees. **Switch to the other server** moves everything over with the last changes, so you can switch back from your phone after the main server returns.",
+        "**Take over anyway** appears on the standby only when it can't reach the other server. Use it only if that server is really down: anything added there since the last copy is lost.",
+      ] },
       { id: "updates", q: "How do I update?", a: [
         "Host admin → Updates shows new releases and upgrades in one click. On the server, `./update.sh` does the same.",
       ] },

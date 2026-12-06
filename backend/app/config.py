@@ -58,6 +58,26 @@ class Settings:
     state_coalesce_s: float = field(default_factory=lambda: float(os.getenv("STATE_COALESCE_MS", "60")) / 1000)
     version: str = field(default_factory=_read_version)
 
+    # Backup server (see README "Backup server"): two copies of Karoulette, one serving and one standing by.
+    ha_node: str = field(default_factory=lambda: os.getenv("HA_NODE_NAME", "").strip())
+    ha_priority: int = field(default_factory=lambda: int(os.getenv("HA_PRIORITY", "1") or 1))
+    ha_initial_role: str = field(default_factory=lambda: os.getenv("HA_INITIAL_ROLE", "primary").strip().lower())
+    ha_peer_url: str = field(default_factory=lambda: os.getenv("HA_PEER_URL", "").strip().rstrip("/"))
+    ha_secret: str = field(default_factory=lambda: os.getenv("HA_SECRET", "").strip())
+    ha_replica_url: str = field(default_factory=lambda: os.getenv("HA_REPLICA_URL", "").strip())
+    ha_auto_failover_s: int = field(default_factory=lambda: int(os.getenv("HA_AUTO_FAILOVER_SECONDS", "60") or 0))
+    ha_check_s: float = field(default_factory=lambda: float(os.getenv("HA_CHECK_SECONDS", "10") or 10))
+    litestream_bin: str = field(default_factory=lambda: os.getenv("LITESTREAM_BIN", "/usr/local/bin/litestream"))
+    cf_api_token: str = field(default_factory=lambda: os.getenv("CF_API_TOKEN", "").strip())
+    cf_account_id: str = field(default_factory=lambda: os.getenv("CF_ACCOUNT_ID", "").strip())
+    cf_api_base: str = field(default_factory=lambda: os.getenv("CF_API_BASE", "https://api.cloudflare.com/client/v4"))
+    ha_pool_id: str = field(default_factory=lambda: os.getenv("HA_POOL_ID", "").strip())
+    ha_peer_pool_id: str = field(default_factory=lambda: os.getenv("HA_PEER_POOL_ID", "").strip())
+
+    @property
+    def ha_enabled(self) -> bool:
+        return bool(self.ha_peer_url and self.ha_secret and self.ha_replica_url)
+
     @property
     def db_path(self) -> Path:
         return self.data_path / "karoulette.db"

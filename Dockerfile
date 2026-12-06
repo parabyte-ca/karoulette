@@ -8,7 +8,22 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-# ---- Stage 2: Python runtime
+# ---- Stage 2: Litestream, which copies the database to the backup server's bucket (README "Backup server").
+# Fetched on the build machine for the target CPU and checked against the release's published checksums.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS litestream
+ARG TARGETARCH
+ARG LITESTREAM_VERSION=0.5.19
+RUN case "${TARGETARCH:-amd64}" in \
+      amd64) arch=x86_64; sum=35d6df14ea5462e442a56f819318a6fd305ae7d9f8a5d9b71b27662124c2ec87 ;; \
+      arm64) arch=arm64;  sum=031b0929c903a52b3a90177f16c168b837bd01978027237806fdca88bbd970f9 ;; \
+      *) echo "No Litestream build for ${TARGETARCH}" >&2; exit 1 ;; \
+    esac \
+ && wget -qO /tmp/litestream.tar.gz \
+      "https://github.com/benbjohnson/litestream/releases/download/v${LITESTREAM_VERSION}/litestream-${LITESTREAM_VERSION}-linux-${arch}.tar.gz" \
+ && echo "${sum}  /tmp/litestream.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/litestream.tar.gz -C /usr/local/bin litestream
+
+# ---- Stage 3: Python runtime
 FROM python:3.13-slim
 ARG APP_UID=568
 ARG APP_GID=568
@@ -35,6 +50,7 @@ COPY VERSION ./VERSION
 COPY backend/app ./app
 COPY backend/scripts ./scripts
 COPY --from=web /web/dist ./static
+COPY --from=litestream /usr/local/bin/litestream /usr/local/bin/litestream
 
 # 568 is the TrueNAS "apps" user; override with --build-arg or compose "user:".
 RUN groupadd -g ${APP_GID} apps 2>/dev/null || true \
