@@ -9,19 +9,18 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---- Stage 2: Litestream, which copies the database to the backup server's bucket (README "Backup server").
-# Fetched on the build machine for the target CPU and checked against the release's published checksums.
-FROM --platform=$BUILDPLATFORM node:22-alpine AS litestream
+# Built from its v0.5.19 source with the fixed dependencies in docker/litestream/go.mod (its release binary
+# carries a HIGH go-jose CVE). Every module is checked against go.sum and Go's checksum database.
+FROM --platform=$BUILDPLATFORM golang:1.26.11-alpine AS litestream
+ARG TARGETOS
 ARG TARGETARCH
-ARG LITESTREAM_VERSION=0.5.19
-RUN case "${TARGETARCH:-amd64}" in \
-      amd64) arch=x86_64; sum=35d6df14ea5462e442a56f819318a6fd305ae7d9f8a5d9b71b27662124c2ec87 ;; \
-      arm64) arch=arm64;  sum=031b0929c903a52b3a90177f16c168b837bd01978027237806fdca88bbd970f9 ;; \
-      *) echo "No Litestream build for ${TARGETARCH}" >&2; exit 1 ;; \
-    esac \
- && wget -qO /tmp/litestream.tar.gz \
-      "https://github.com/benbjohnson/litestream/releases/download/v${LITESTREAM_VERSION}/litestream-${LITESTREAM_VERSION}-linux-${arch}.tar.gz" \
- && echo "${sum}  /tmp/litestream.tar.gz" | sha256sum -c - \
- && tar -xzf /tmp/litestream.tar.gz -C /usr/local/bin litestream
+ARG LITESTREAM_VERSION=v0.5.19
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-trimpath
+WORKDIR /build
+COPY docker/litestream/ ./
+RUN go mod download \
+ && GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build -ldflags "-s -w -X main.Version=${LITESTREAM_VERSION}" \
+      -o /usr/local/bin/litestream github.com/benbjohnson/litestream/cmd/litestream
 
 # ---- Stage 3: Python runtime
 FROM python:3.13-slim

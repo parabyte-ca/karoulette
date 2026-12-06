@@ -30,6 +30,7 @@ from .db import Database
 from .engine import REACTIONS, Engine, EngineError
 from .engine.core import ACTOR
 from .ha import HA, PEER_HEADER, HAError
+from .ha.peer import PeerError
 from .push import PushService
 from .ratelimit import RateLimiter
 from .updates import UpdateError, UpdateService
@@ -1117,8 +1118,11 @@ def create_app(settings: Settings | None = None, start_ticker: bool = True,
                 await ha.switch_here(force=body.force)
         except HAError as exc:
             raise HTTPException(409, str(exc)) from exc
-        except Exception as exc:  # noqa: BLE001  (the other server's answer, relayed)
+        except PeerError as exc:  # the other server's answer, relayed
             raise HTTPException(502, f"The switch didn't happen: {exc}") from exc
+        except Exception as exc:  # noqa: BLE001  (details go to the log, not the browser)
+            log.exception("Switching servers failed")
+            raise HTTPException(500, "The switch didn't happen. The server log has the details.") from exc
         return ha.status()
 
     @app.get("/api/host/updates", dependencies=host)

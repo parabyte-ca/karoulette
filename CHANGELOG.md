@@ -11,6 +11,7 @@
 - Help: "Can a second server take over if the main one goes down?"
 
 ### Security
+- Litestream is built from source in the image with go-jose 4.1.6 and Go 1.26.11, because its release binary carries a HIGH go-jose advisory (CVE-2026-116587).
 - React Router 7.18.7 fixes two high-severity advisories (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj). Karoulette doesn't render on the server, so the denial-of-service one didn't apply, but the audit now passes.
 
 ### Upgrade notes
