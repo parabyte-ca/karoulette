@@ -34,10 +34,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     FORWARDED_ALLOW_IPS=127.0.0.1
 WORKDIR /app
 
-# Debian security fix the published python:3.13-slim doesn't carry yet (CVE-2026-85091, zlib heap overflow).
-# Drop this once `trivy image python:3.13-slim` stops listing zlib1g.
+# Debian security fixes the published python:3.13-slim doesn't carry yet (zlib, OpenSSL, zstd so far):
+# upgrade the installed packages at build time so the image scan doesn't wait for a new base image.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade zlib1g \
+ && apt-get upgrade -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/*
 
 COPY backend/requirements.txt ./
