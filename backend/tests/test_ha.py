@@ -1,4 +1,9 @@
 """Backup server: the pieces that don't need two real servers (see test_ha_integration.py for those)."""
+import asyncio
+import os
+import sys
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
@@ -137,3 +142,39 @@ def test_without_a_backup_server_nothing_changes(tmp_path):
         assert c.get("/api/ha/status").status_code == 404
         c.post("/api/host/login", json={"pin": "4321"})
         assert c.get("/api/host/ha").json()["enabled"] is False
+
+
+def _state(pid: int) -> str | None:
+    """The process's state letter (R, S, Z, ...), or None once it is gone."""
+    try:
+        return open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[0]
+    except (FileNotFoundError, ProcessLookupError):
+        return None
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="needs Linux /proc and prctl")
+def test_a_timed_out_litestream_leaves_no_child_behind(tmp_path):
+    """Killing Litestream on a timeout takes its children with it: no orphan keeps running, no zombie is left."""
+    import ctypes
+    from app.ha.litestream import Litestream
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    PR_SET_CHILD_SUBREAPER = 36
+    libc.prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0)  # orphans come to this test, as they would to `init: true`
+    try:
+        pidfile = tmp_path / "child.pid"
+        script = f"sleep 60 & echo $! > {pidfile}; wait"
+        rc, out = asyncio.run(Litestream("/bin/sh")._run_once(["/bin/sh", "-c", script], timeout=0.5))
+        assert (rc, out) == (-1, "timed out")
+        child = int(pidfile.read_text())
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            state = _state(child)
+            if state == "Z":
+                os.waitpid(child, 0)  # what the init process does
+            elif state is None:
+                break
+            time.sleep(0.05)
+        assert _state(child) is None, f"the child is still there ({_state(child)})"
+    finally:
+        libc.prctl(PR_SET_CHILD_SUBREAPER, 0, 0, 0, 0)
