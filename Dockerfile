@@ -11,7 +11,7 @@ RUN npm run build
 # ---- Stage 2: Litestream, which copies the database to the backup server's bucket (README "Backup server").
 # Built from its v0.5.19 source with the fixed dependencies in docker/litestream/go.mod (its release binary
 # carries a HIGH go-jose CVE). Every module is checked against go.sum and Go's checksum database.
-FROM --platform=$BUILDPLATFORM golang:1.26.11-alpine AS litestream
+FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS litestream
 ARG TARGETOS
 ARG TARGETARCH
 ARG LITESTREAM_VERSION=v0.5.19
