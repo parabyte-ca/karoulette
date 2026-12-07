@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.18.1] - 2026-12-07
+### Fixed
+- **Zombie processes piling up.** The app ran as PID 1 and never reaped exited processes, so every Docker health check left a defunct `python` behind (250 on one server after a few days). `docker-compose.yml` now runs the container with `init: true`, a small init process that reaps them.
+- The health check's request now gives up after 2 seconds, well inside Docker's 5-second limit, so a slow answer never leaves a check for Docker to kill.
+- Backup server: when Litestream is stopped or times out, its whole process group is ended, so nothing it started is left running.
+
 ## [0.18.0] - 2026-12-06
 ### Added
 - **Backup server.** A second Karoulette, for example the home NAS behind a VPS, keeps a live copy of the database and takes over by itself if the serving one goes down, even mid-event. See README "Backup server".

@@ -5,6 +5,8 @@ services:
       context: .
     container_name: karoulette
     restart: unless-stopped
+    # A small init process as PID 1 reaps exited health checks and other orphans (otherwise they pile up as zombies).
+    init: true
     user: "${PUID:-568}:${PGID:-568}"
     env_file:
       - .env

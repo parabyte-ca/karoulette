@@ -59,8 +59,10 @@ USER ${APP_UID}:${APP_GID}
 VOLUME ["/data"]
 EXPOSE 8000
 
+# The request gives up after 2 s, well inside --timeout, so Docker never has to kill a hung check.
+# Run with an init process (compose `init: true`) so exited checks are reaped.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status == 200 else 1)"
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2).status == 200 else 1)"
 
 # Single worker on purpose: rotation timers and WebSocket rooms live in this process.
 # X-Forwarded-For is only believed from FORWARDED_ALLOW_IPS (your reverse proxy or tunnel), never from anyone:

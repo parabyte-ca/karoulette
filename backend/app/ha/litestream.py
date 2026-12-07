@@ -9,6 +9,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import signal
 import time
 from collections import deque
 from pathlib import Path
@@ -17,6 +18,17 @@ from typing import Awaitable, Callable
 log = logging.getLogger("karoulette.ha")
 
 STOP_GRACE_S = 20
+
+
+def _signal_group(proc: asyncio.subprocess.Process, sig: int) -> None:
+    """Signal Litestream and anything it started (it runs in its own session), so no child is left behind."""
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(proc.pid, sig)
+
+
+async def _exec(*args: str) -> asyncio.subprocess.Process:
+    return await asyncio.create_subprocess_exec(*args, stdout=asyncio.subprocess.PIPE,
+                                                stderr=asyncio.subprocess.STDOUT, start_new_session=True)
 
 
 class Litestream:
@@ -59,13 +71,14 @@ class Litestream:
             raise RuntimeError(f"Litestream could not finish copying the database (exit {rc}): {out[-300:]}")
 
     async def _run_once(self, args: list[str], timeout: float) -> tuple[int, str]:
-        proc = await asyncio.create_subprocess_exec(*args, stdout=asyncio.subprocess.PIPE,
-                                                    stderr=asyncio.subprocess.STDOUT)
+        proc = await _exec(*args)
         try:
             out, _ = await asyncio.wait_for(proc.communicate(), timeout)
-        except asyncio.TimeoutError:
-            proc.kill()
-            await proc.wait()
+        except (asyncio.TimeoutError, asyncio.CancelledError) as exc:
+            _signal_group(proc, signal.SIGKILL)
+            await asyncio.shield(proc.wait())
+            if isinstance(exc, asyncio.CancelledError):
+                raise
             return -1, "timed out"
         text = out.decode(errors="replace")
         for line in text.splitlines()[-10:]:
@@ -83,8 +96,7 @@ class Litestream:
         pause = 2.0
         while True:
             try:
-                self._proc = await asyncio.create_subprocess_exec(*args, stdout=asyncio.subprocess.PIPE,
-                                                                  stderr=asyncio.subprocess.STDOUT)
+                self._proc = await _exec(*args)
             except OSError as exc:  # missing or broken binary: report and keep trying
                 self.lines.append(f"cannot start litestream: {exc}")
                 log.error("Cannot start Litestream: %s", exc)
@@ -112,13 +124,11 @@ class Litestream:
         if task:
             task.cancel()
         if proc and proc.returncode is None:
-            with contextlib.suppress(ProcessLookupError):
-                proc.terminate()
+            _signal_group(proc, signal.SIGTERM)
             try:
                 await asyncio.wait_for(proc.wait(), STOP_GRACE_S)
             except asyncio.TimeoutError:
-                with contextlib.suppress(ProcessLookupError):
-                    proc.kill()
+                _signal_group(proc, signal.SIGKILL)
                 await proc.wait()
         if task:
             with contextlib.suppress(asyncio.CancelledError, Exception):
