@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0] - 2026-12-19
+### Changed
+- **Content-Security-Policy enforced by default** (#33). `CSP_MODE` now defaults to `enforce`; `report` (console only) and `off` still work. `update.sh` warns when `.env` still says `CSP_MODE=report`, without changing it.
+
+### Added
+- Browser test that fails on any CSP violation on the TV, phone, help, host, admin, remote, playlist, history and Spotify pages, plus backend tests for each `CSP_MODE`.
+
 ## [0.19.0] - 2026-12-19
 ### Added
 - Two Christmas colour schemes, in Host admin → Appearance:
