@@ -256,6 +256,31 @@ test("installable app and colour schemes", async ({ browser, request }) => {
   await api.put("/api/host/appearance", { data: { scheme: "neon" } });
 });
 
+test("Christmas skins: Frosted Pine's lights and snow, Candy Cane Lane's stripes, nothing covering the TV", async ({ browser }) => {
+  const { ctx, ev, api } = await hostWithEvent(browser, "Christmas Party");
+  await api.put("/api/host/appearance", { data: { scheme: "pine" } });
+  const phone = await joinPhone(browser, ev, "Noel");
+  const tv = await openTv(ctx, ev);
+  await expect(tv.locator("html")).toHaveAttribute("data-scheme", "pine");
+  await expect(phone.locator("html")).toHaveAttribute("data-scheme", "pine");
+  const pseudo = (page, sel, which, prop) => page.locator(sel).evaluate((el, [w, p]) => getComputedStyle(el, w)[p], [which, prop]);
+  expect(await pseudo(tv, ".tv", "::before", "animationName")).toBe("snowfall");
+  expect(await pseudo(tv, ".tv-top", "::after", "backgroundImage")).toContain("radial-gradient");
+  expect(await pseudo(phone, ".phone-top", "::after", "backgroundImage")).toContain("radial-gradient");
+  // The snow sits behind the page: the Start button is what's under the pointer, and it still clicks.
+  const start = tv.getByRole("button", { name: "Start event" });
+  expect(await start.evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })).toBe(true);
+
+  await api.put("/api/host/appearance", { data: { scheme: "candy" } });
+  await expect(tv.locator("html")).toHaveAttribute("data-scheme", "candy");
+  await expect(phone.locator("html")).toHaveAttribute("data-scheme", "candy");
+  expect(await pseudo(tv, ".tv-top", null, "borderImageSource")).toContain("repeating-linear-gradient");
+  expect(await pseudo(phone, ".phone-top", null, "borderImageSource")).toContain("repeating-linear-gradient");
+  expect(await pseudo(tv, ".tv", "::before", "content")).toBe("none");
+  await api.put("/api/host/appearance", { data: { scheme: "neon" } });
+  await ctx.close();
+});
+
 test("admin, event list and remote fit a phone screen", async ({ browser }) => {
   const { ev } = await hostWithEvent(browser, "Phone Admin Night");
   const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true,

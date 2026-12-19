@@ -1,7 +1,7 @@
 # Karoulette
 > Karaoke meets roulette. Self-hosted, multi-user karaoke night: guests join by QR code, queue YouTube karaoke videos from their phones, and sing one song per round in a fair rotation while a theme roulette spins each round.
 
-![Version](https://img.shields.io/badge/version-0.18.1-blue)
+![Version](https://img.shields.io/badge/version-0.19.0-blue)
 
 ## Overview
 Karoulette runs your karaoke party from one TV and everyone's phones. The TV (host screen) plays YouTube karaoke videos through the official YouTube player in a browser signed into YouTube Premium, so there are no ads. Guests scan a QR code, pick a display name and add as many songs as they like; the queue plays one song per singer per round, and each round spins a theme for everyone's picks. Everything syncs in real time and survives a container restart.
@@ -39,7 +39,7 @@ Karoulette runs your karaoke party from one TV and everyone's phones. The TV (ho
 - **Real-time sync** over WebSockets; full state persisted in SQLite so a restart resumes the event, queue and all.
 - **Multiple events** with a start/end lifecycle and a short join code. Song history per event with **CSV export**.
 - **Duplicate prevention** per event (host-configurable): the same song from any karaoke channel counts, and phones mark search results already sung or queued tonight.
-- **Seven colour schemes**, switchable live from Host admin → Appearance (TV, phones and admin repaint instantly, even mid-event): **Neon Night** (original), **On Air** (broadcast studio), **Synthwave Sunset** (80s outrun), **Velvet Lounge** (jazz club), **Northern Lights** (Canadian aurora), **Mirror Ball** (70s disco, with light flecks sweeping the room) and **Main Stage** (a festival headliner with a band photo across the top like a marquee). Each has its own background art and display font, and all stay dark and high-contrast.
+- **Nine colour schemes**, switchable live from Host admin → Appearance (TV, phones and admin repaint instantly, even mid-event): **Neon Night** (original), **On Air** (broadcast studio), **Synthwave Sunset** (80s outrun), **Velvet Lounge** (jazz club), **Northern Lights** (Canadian aurora), **Mirror Ball** (70s disco, with light flecks sweeping the room) **Main Stage** (a festival headliner with a band photo across the top like a marquee), and two for Christmas: **Frosted Pine** (pine green and gold, twinkling string lights and falling snow) and **Candy Cane Lane** (cranberry, peppermint stripes and mint). Each has its own background art and display font, and all stay dark and high-contrast.
 - **Banner photo**: Main Stage's band photo, or upload your own and show it with any skin. It runs across the top of the TV, behind the QR and smoke break screens, on the recap, on guests' phones and in the preview when the join link is shared.
 - **Backups in Host admin**: make and download a backup any time, restore one from the list (including the automatic pre-upgrade backups) or from a file. The current database is saved first, so a restore can be undone.
 - **Health check** at `/api/health` that checks the database (for Docker and monitors like Uptime Kuma; see below).

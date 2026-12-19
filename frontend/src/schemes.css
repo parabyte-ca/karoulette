@@ -374,6 +374,105 @@
   color-scheme: dark;
 }
 
+/* ---------------------------------------------------------------- 8. Frosted Pine
+   Christmas at the tree farm: deep pine green, cranberry red and candle gold, with a string of
+   coloured lights along the top of the TV and phones and soft snow drifting behind the TV. */
+[data-scheme="pine"] {
+  --bg: #0b2219;
+  --bg-2: #10301f;
+  --card: rgba(16, 46, 34, 0.92);
+  --card-2: #1a4433;
+  --line: #2c5a45;
+  --text: #fdf6e8;
+  --muted: #c4d6c9;
+  --accent: #d92b44;
+  --accent-hover: #e8334a;
+  --on-accent: #ffffff;
+  --accent-2: #8fe3b0;
+  --chart-1: #3fae73;            /* bars in charts: >= 3:1 on --card */
+  --highlight: #ffcf5c;
+  --on-highlight: #241a00;
+  --green: #5ee39a;
+  --red: #ff7a7a;
+  --orange: #ffa94d;
+  --hover: #1f4a38;
+  --input: #06150f;
+  --danger-bg: #5a1a22;
+  --danger-text: #ffdada;
+  --chrome: rgba(4, 16, 11, 0.6);
+  --chrome-strong: rgba(4, 16, 11, 0.82);
+  --glow-1: rgba(232, 51, 74, 0.55);
+  --glow-1-soft: rgba(232, 51, 74, 0.25);
+  --glow-2: rgba(143, 227, 176, 0.35);
+  --glow-hl: rgba(255, 207, 92, 0.6);
+  --highlight-wash: rgba(255, 207, 92, 0.09);
+  --spinner-bg: linear-gradient(180deg, #06150f, #1a4433 50%, #06150f);
+  --stage-bg:
+    radial-gradient(ellipse 70% 45% at 50% 0%, rgba(255, 207, 92, 0.14), rgba(0, 0, 0, 0) 70%),
+    radial-gradient(ellipse 90% 30% at 50% 100%, rgba(240, 248, 255, 0.12), rgba(0, 0, 0, 0) 70%),
+    linear-gradient(180deg, #123526 0%, #0b2219 80%);
+  --bg-image:
+    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(255, 207, 92, 0.1), rgba(0, 0, 0, 0) 70%),
+    radial-gradient(ellipse 40% 35% at 10% 10%, rgba(232, 51, 74, 0.08), rgba(0, 0, 0, 0) 70%),
+    radial-gradient(ellipse 80% 25% at 50% 100%, rgba(240, 248, 255, 0.06), rgba(0, 0, 0, 0) 70%);
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-display: "Mountains of Christmas", "Georgia", serif;
+  --display-tracking: 0.01em;
+  --display-case: none;
+  --radius: 12px;
+  --shadow: 0 0 0 1px rgba(255, 207, 92, 0.1), 0 12px 30px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- 9. Candy Cane Lane
+   Playful Christmas sweets: cranberry, peppermint stripes and mint, with round gumdrop lettering. */
+[data-scheme="candy"] {
+  --bg: #2a0810;
+  --bg-2: #3a0d17;
+  --card: rgba(70, 18, 30, 0.92);
+  --card-2: #5a1a2a;
+  --line: #7a2a3d;
+  --text: #fff7f5;
+  --muted: #f1c9cf;
+  --accent: #7ff0c3;
+  --accent-hover: #a3f5d5;
+  --on-accent: #082a1d;
+  --accent-2: #ffb3c2;
+  --chart-1: #ff8fa3;            /* bars in charts: >= 3:1 on --card */
+  --highlight: #ffffff;
+  --on-highlight: #3a0d17;
+  --green: #7ff0c3;
+  --red: #ff9a9a;
+  --orange: #ffc078;
+  --hover: #6a2235;
+  --input: #1e050b;
+  --danger-bg: #6e1020;
+  --danger-text: #ffe0e4;
+  --chrome: rgba(26, 4, 10, 0.65);
+  --chrome-strong: rgba(26, 4, 10, 0.85);
+  --glow-1: rgba(127, 240, 195, 0.5);
+  --glow-1-soft: rgba(127, 240, 195, 0.22);
+  --glow-2: rgba(255, 179, 194, 0.4);
+  --glow-hl: rgba(255, 255, 255, 0.55);
+  --highlight-wash: rgba(255, 255, 255, 0.07);
+  --spinner-bg: repeating-linear-gradient(-45deg, #3a0d17 0 18px, #5a1a2a 18px 36px);
+  --stage-bg:
+    radial-gradient(circle at 15% 85%, rgba(255, 255, 255, 0.06) 0 10%, rgba(0, 0, 0, 0) 11%),
+    radial-gradient(circle at 88% 18%, rgba(127, 240, 195, 0.08) 0 12%, rgba(0, 0, 0, 0) 13%),
+    linear-gradient(160deg, #4a1220, #2a0810);
+  --bg-image:
+    radial-gradient(circle at 8% 90%, rgba(255, 255, 255, 0.05) 0 8%, rgba(0, 0, 0, 0) 9%),
+    radial-gradient(circle at 92% 12%, rgba(127, 240, 195, 0.06) 0 10%, rgba(0, 0, 0, 0) 11%),
+    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(225, 38, 63, 0.18), rgba(0, 0, 0, 0) 70%);
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-display: "Fredoka", "Nunito", "Arial Rounded MT Bold", sans-serif;
+  --display-tracking: 0;
+  --display-case: none;
+  --radius: 18px;
+  --shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
 /* Flecks of light from the mirror ball sweep slowly round the room behind the TV. */
 [data-scheme="disco"] .tv::before {
   content: "";
@@ -473,6 +572,61 @@
 }
 @keyframes haze { from { transform: translateX(-5%); } to { transform: translateX(5%); } }
 [data-scheme="stage"] .tv > :is(header, main, footer) { position: relative; z-index: 1; }
+
+/* Frosted Pine: gold lettering, soft snow drifting down behind the TV, and a string of twinkling red,
+   gold and green bulbs along the top of the TV and phones. */
+[data-scheme="pine"] .brand { color: var(--highlight); }
+[data-scheme="pine"] .brand .version-tag, [data-scheme="pine"] .brand .muted { color: var(--muted); }
+[data-scheme="pine"] .tv::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(circle, #ffffff 0 1.5px, transparent 2px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.7) 0 1px, transparent 1.5px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.5) 0 2px, transparent 2.5px);
+  background-size: 140px 140px, 90px 90px, 200px 200px;
+  background-position: 0 0, 40px 60px, 100px 20px;
+  animation: snowfall 18s linear infinite;
+}
+@keyframes snowfall { to { background-position: 40px 140px, 70px 150px, 60px 220px; } }
+[data-scheme="pine"] .tv > :is(header, main, footer) { position: relative; z-index: 1; }
+[data-scheme="pine"] :is(.tv-top, .phone-top) { position: relative; }
+[data-scheme="pine"] :is(.tv-top, .phone-top)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -7px;
+  height: 12px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #ff4d5e 0 3px, transparent 4px) 0 50% / 54px 12px repeat-x,
+    radial-gradient(circle, #ffd75c 0 3px, transparent 4px) 18px 50% / 54px 12px repeat-x,
+    radial-gradient(circle, #5ee39a 0 3px, transparent 4px) 36px 50% / 54px 12px repeat-x;
+  filter: drop-shadow(0 0 4px rgba(255, 215, 92, 0.7));
+  animation: twinkle 1.6s steps(2) infinite;
+}
+@keyframes twinkle { 50% { opacity: 0.55; } }
+
+/* Candy Cane Lane: peppermint stripes under the TV and phone headers and round the singer's panel,
+   and lettering with a red candy shadow. */
+[data-scheme="candy"] .brand { color: var(--highlight); text-shadow: 0.06em 0.06em 0 #e1263f; }
+[data-scheme="candy"] .brand .version-tag, [data-scheme="candy"] .brand .muted { text-shadow: none; color: var(--muted); }
+[data-scheme="candy"] :is(.tv-top, .phone-top) {
+  border-bottom: 6px solid transparent;
+  border-image: repeating-linear-gradient(-45deg, #ffffff 0 8px, #e1263f 8px 16px) 6;
+}
+[data-scheme="candy"] .turn-panel {
+  border: 5px solid transparent;
+  background:
+    linear-gradient(var(--card-2), var(--card-2)) padding-box,
+    repeating-linear-gradient(-45deg, #ffffff 0 10px, #e1263f 10px 20px) border-box;
+}
+[data-scheme="candy"] :is(.turn-name, .superset-word, .smoke-word) { text-shadow: 0.05em 0.05em 0 #e1263f; }
 
 /* ---------------------------------------------------------------- Banner photo
  * Main Stage's band photo, or the host's own upload (Host admin → Appearance). Shown on any skin
