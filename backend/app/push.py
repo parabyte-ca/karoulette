@@ -59,7 +59,9 @@ class PushService:
 
     def encrypt(self, sub: dict, payload: dict) -> bytes:
         return http_ece.encrypt(json.dumps(payload).encode(), salt=os.urandom(16),
-                                private_key=ec.generate_private_key(ec.SECP256R1()),
+                                # Web Push (RFC 8291) requires P-256: the browser's p256dh key is P-256, so this
+                                # one-message ECDH key must match. P-384 would make every push fail.
+                                private_key=ec.generate_private_key(ec.SECP256R1()),  # nosemgrep: python.cryptography.security.insufficient-ec-key-size.insufficient-ec-key-size
                                 dh=unb64url(sub["p256dh"]), auth_secret=unb64url(sub["auth"]), version="aes128gcm")
 
     async def send(self, sub: dict, payload: dict) -> int:

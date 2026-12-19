@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.19.0] - 2026-12-19
+### Added
+- Two Christmas colour schemes, in Host admin → Appearance:
+  - **Frosted Pine**: deep pine green, cranberry and candle gold. A string of red, gold and green lights twinkles along the top of the TV and phones, and soft snow drifts down behind the TV. Storybook lettering (Mountains of Christmas).
+  - **Candy Cane Lane**: cranberry with peppermint stripes under the TV and phone headers and round the singer's panel, mint buttons and round gumdrop lettering (Fredoka).
+  - Both stay dark with WCAG AA contrast, work with your banner photo, and stop moving for anyone with reduced motion turned on.
+
+### Security
+- Vite 8.4.4: fixes a critical advisory in the development server (GHSA-p4f5-76q4-ffq7). The production image never runs it.
+- Semgrep: the Web Push encryption key in `backend/app/push.py` is exempt from the new P-384-only rule, on that line only. Web Push requires P-256 (RFC 8291); P-384 would stop every notification.
+- Litestream is built with Go 1.26.12 and golang.org/x/net 0.64.0, fixing HIGH net/http and mime CVEs (CVE-2026-97044, -97047, -97048, -97049, -97053).
+
 ## [0.18.1] - 2026-12-07
 ### Fixed
 - **Zombie processes piling up.** The app ran as PID 1 and never reaped exited processes, so every Docker health check left a defunct `python` behind (250 on one server after a few days). `docker-compose.yml` now runs the container with `init: true`, a small init process that reaps them.

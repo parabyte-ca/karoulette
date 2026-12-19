@@ -45,6 +45,18 @@ export const SCHEMES = [
     tagline: "A summer festival headliner: the band photo across the top like a marquee, smoke-red and stage-blue lights, amber spots and bold concert-poster lettering.",
     swatches: ["#070a1a", "#ff3b3b", "#4da3ff", "#ffb547"],
   },
+  {
+    id: "pine",
+    name: "Frosted Pine",
+    tagline: "Christmas at the tree farm: deep pine green, cranberry and candle gold, a string of twinkling lights along the top and soft snow drifting down.",
+    swatches: ["#0b2219", "#d92b44", "#ffcf5c", "#8fe3b0"],
+  },
+  {
+    id: "candy",
+    name: "Candy Cane Lane",
+    tagline: "Christmas sweets: cranberry and peppermint stripes round the singer's panel, cool mint buttons and round gumdrop lettering.",
+    swatches: ["#2a0810", "#e1263f", "#ffffff", "#7ff0c3"],
+  },
 ];
 
 const KEY = "kq_scheme";
