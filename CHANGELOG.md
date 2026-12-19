@@ -7,6 +7,9 @@
   - **Candy Cane Lane**: cranberry with peppermint stripes under the TV and phone headers and round the singer's panel, mint buttons and round gumdrop lettering (Fredoka).
   - Both stay dark with WCAG AA contrast, work with your banner photo, and stop moving for anyone with reduced motion turned on.
 
+### Security
+- Vite 8.4.4: fixes a critical advisory in the development server (GHSA-p4f5-76q4-ffq7). The production image never runs it.
+
 ## [0.18.1] - 2026-12-07
 ### Fixed
 - **Zombie processes piling up.** The app ran as PID 1 and never reaped exited processes, so every Docker health check left a defunct `python` behind (250 on one server after a few days). `docker-compose.yml` now runs the container with `init: true`, a small init process that reaps them.
