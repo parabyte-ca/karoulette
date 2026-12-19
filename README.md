@@ -1,7 +1,7 @@
 # Karoulette
 > Karaoke meets roulette. Self-hosted, multi-user karaoke night: guests join by QR code, queue YouTube karaoke videos from their phones, and sing one song per round in a fair rotation while a theme roulette spins each round.
 
-![Version](https://img.shields.io/badge/version-0.19.0-blue)
+![Version](https://img.shields.io/badge/version-0.20.0-blue)
 
 ## Overview
 Karoulette runs your karaoke party from one TV and everyone's phones. The TV (host screen) plays YouTube karaoke videos through the official YouTube player in a browser signed into YouTube Premium, so there are no ads. Guests scan a QR code, pick a display name and add as many songs as they like; the queue plays one song per singer per round, and each round spins a theme for everyone's picks. Everything syncs in real time and survives a container restart.
@@ -85,6 +85,8 @@ Pulls the latest code (`git pull --ff-only`), backs up the database (`<data fold
 
 **Upgrading from KaraokeQueue (0.4.x and earlier)**: the project was renamed to Karoulette in 0.5.0. Just update as usual (admin Upgrade button or `./update.sh`): the container (`karaokequeue` → `karoulette`), image (`parabyte-ca/karaokequeue` → `parabyte-ca/karoulette`, also fixed in `.env`) and database file (`karaokequeue.db` → `karoulette.db`) move over automatically, and the database is backed up first. Your clone folder keeps its old name; that's fine. Prebuilt images are now published as `ghcr.io/parabyte-ca/karoulette`.
 
+**Upgrading to 0.20.0**: the Content-Security-Policy is now enforced. A `.env` that still says `CSP_MODE=report` keeps report-only mode, and `update.sh` warns about it; change it to `enforce` once the TV's browser console is clean while a video plays.
+
 ### One-click upgrades from Host admin → Updates
 Karoulette checks GitHub once a day for a new release and shows it in Host admin (a gold "vX.Y.Z available" badge and the **Updates** tab, with release notes). The app runs in a container and can't rebuild itself, so a small helper on the host does the work:
 
@@ -113,7 +115,7 @@ All settings live in `.env` (see `.env.example`).
 | `SPOTIFY_CLIENT_ID` | _(blank)_ | Optional: the Client ID of your Spotify app, for Spotify playlists (or set it in Host admin → Song history → Playlists) |
 | `KQ_BIND` | `0.0.0.0` | Address the port is published on. `127.0.0.1` when everyone comes in through a proxy or tunnel on this host |
 | `KQ_TRUSTED_PROXIES` | `127.0.0.1,172.16.0.0/12` | Addresses allowed to pass the real client IP (`X-Forwarded-For`): this host and Docker networks. Never `*` |
-| `CSP_MODE` | `report` | Content-Security-Policy: `report` (browser console only), `enforce`, or `off` |
+| `CSP_MODE` | `enforce` | Content-Security-Policy: `enforce`, `report` (browser console only, nothing blocked), or `off` |
 | `PUBLIC_BASE_URL` | _(blank)_ | Site address used in the QR code and join link previews, e.g. `https://karaoke.example.ca` (just the root; a pasted `/join` or `/host` is stripped). Blank = the address the TV used |
 | `VAPID_SUBJECT` | _(blank)_ | Optional contact for push alert services, e.g. `mailto:you@example.ca`. Blank = `PUBLIC_BASE_URL` when it's HTTPS |
 | `SECRET_KEY` | _(generated)_ | Signs host session cookies |
@@ -183,6 +185,7 @@ While a server stands by, guests who reach it directly see "standing by" and the
 - **Container**: runs as UID 568 with a read-only filesystem, no Linux capabilities, `no-new-privileges`, and memory and process limits. Images on GHCR are signed (cosign keyless) and carry provenance and SBOM attestations:
   `cosign verify ghcr.io/parabyte-ca/karoulette:latest --certificate-identity-regexp '^https://github.com/parabyte-ca/karoulette/' --certificate-oidc-issuer https://token.actions.githubusercontent.com`
 - **Automated checks**: the Security workflow (gitleaks over full history, CodeQL, Semgrep, Trivy image and config scans, pip-audit, npm audit, SBOM) runs on every PR and weekly; Dependabot opens weekly update PRs.
+- **Content-Security-Policy** is enforced (since 0.20.0): the browser only loads scripts, frames, images and fonts from this site, YouTube and Google Fonts. If something on the TV stops loading, set `CSP_MODE=report` in `.env` to log the blocked source in the browser console without blocking it, and report it.
 - **Song history** is public at `/history` unless you switch sharing off in Host admin > Song history.
 - **Backups** contain the PIN hash and the push signing key: keep the data folder on a snapshotted dataset with an offsite copy.
 
