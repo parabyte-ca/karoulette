@@ -9,6 +9,7 @@
 
 ### Security
 - Vite 8.4.4: fixes a critical advisory in the development server (GHSA-p4f5-76q4-ffq7). The production image never runs it.
+- Litestream is built with Go 1.26.12 and golang.org/x/net 0.64.0, fixing HIGH net/http and mime CVEs (CVE-2026-97044, -97047, -97048, -97049, -97053).
 
 ## [0.18.1] - 2026-12-07
 ### Fixed
