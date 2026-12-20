@@ -287,6 +287,10 @@ export const HOST_HELP = [
       { id: "share-history", q: "Who can see the song history?", a: [
         "Anyone with the address can see `/history` unless you switch sharing off in Host admin → Song history.",
       ] },
+      { id: "real-names", q: "Can I note who a singer really is?", a: [
+        "Yes. In Host admin → Song history → **Real names**, type a real name next to any singer and press Enter. Leave it blank to remove it.",
+        "Only you see real names, in Host admin. They never appear on the TV, on phones or on the shared song history. A singer whose names you merged shares one real name, and it comes with your backups.",
+      ] },
       { id: "monitor", q: "How do I know it's running?", a: [
         "`/api/health` answers `\"status\":\"ok\"` when the app and database are fine. Point Uptime Kuma or any monitor at it.",
       ] },

@@ -130,6 +130,11 @@ class SingerNameIn(BaseModel):
     name: str = Field(min_length=1, max_length=40)
 
 
+class RealNameIn(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    real_name: str = Field(default="", max_length=80)
+
+
 class SwitchIn(BaseModel):
     on: bool
 
@@ -935,6 +940,10 @@ def create_app(settings: Settings | None = None, start_ticker: bool = True,
     @app.post("/api/host/history/unmerge", dependencies=host)
     async def unmerge_singer(body: SingerNameIn):
         return await run(engine.unmerge_singer, body.name)
+
+    @app.put("/api/host/history/real-name", dependencies=host)
+    async def set_real_name(body: RealNameIn):
+        return await run(engine.set_real_name, body.name, body.real_name)
 
     # ------------------------------------------------------------------ host: singers
 

@@ -18,6 +18,11 @@ class HistoryMixin:
     def _aliases(self) -> dict[str, str]:
         return self.db.get_setting("singer_aliases", {}) or {}
 
+    def _real_names(self) -> dict[str, str]:
+        """The host's private note of who each singer really is, by the singer's name group (name_key).
+        Host admin only: never in history(), which the public page and phones also get."""
+        return self.db.get_setting("singer_real_names", {}) or {}
+
     def _singer_groups(self) -> dict[str, str]:
         """Each name's group (by name_key): a hand-made merge if there is one, else the same name ignoring
         capitals and spaces, labelled with its most-used spelling."""
@@ -81,8 +86,25 @@ class HistoryMixin:
                 spelling.setdefault(name_key(r["name"]), " ".join(r["name"].split()))
         groups = self._singer_groups()
         aliases = self._aliases()
-        return sorted(({"name": spelling[k], "group": groups[k], "songs": n, "merged": k in aliases}
+        real = self._real_names()
+        return sorted(({"name": spelling[k], "group": groups[k], "songs": n, "merged": k in aliases,
+                        "real_name": real.get(name_key(groups[k]), "")}
                        for k, n in counts.items()), key=lambda s: (s["group"].casefold(), s["name"].casefold()))
+
+    def set_real_name(self, name: str, real_name: str) -> list[dict]:
+        """Note who a singer really is (private to Host admin). It belongs to the name's group, so every
+        spelling merged into that singer shares it. An empty real name removes the note."""
+        group = self._singer_groups().get(name_key(name)) or logic.clean_name(name)
+        real_name = logic.clean_name(real_name)
+        if len(real_name) > 60:
+            raise EngineError("Keep the real name to 60 characters.")
+        real = self._real_names()
+        if real_name:
+            real[name_key(group)] = real_name
+        else:
+            real.pop(name_key(group), None)
+        self.db.set_setting("singer_real_names", real)
+        return self.singer_names()
 
     def merge_singers(self, names: list[str], into: str) -> list[dict]:
         """Treat several names as one singer, shown as `into`. Names already merged move with their group."""
@@ -99,6 +121,13 @@ class HistoryMixin:
                 aliases[k] = into
         for k in keys | {name_key(into)}:
             aliases[k] = into
+        # The merged singer keeps a real name noted on any of the groups it was made from.
+        real = self._real_names()
+        if name_key(into) not in real:
+            found = next((real[g] for g in sorted(old_groups) if g in real), None)
+            if found:
+                real[name_key(into)] = found
+                self.db.set_setting("singer_real_names", real)
         self.db.set_setting("singer_aliases", aliases)
         return self.singer_names()
 

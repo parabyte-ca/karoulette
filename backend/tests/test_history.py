@@ -1,4 +1,7 @@
 """Song history across events: the list, singer name merging and the public page switch."""
+import pytest
+
+from app.engine.constants import EngineError
 from tests.conftest import add
 from tests.test_api import login
 
@@ -42,6 +45,25 @@ def test_merging_and_unmerging_singer_names(engine, make_event):
                                                                        "Beth": "Beth"}
 
 
+def test_real_names_are_private_and_follow_merges(engine, make_event):
+    eid, (alan, al, beth) = make_event(("Alan", "Al", "Beth"))
+    sing(engine, eid, (alan, al, beth))
+    real = lambda: {n["name"]: n["real_name"] for n in engine.singer_names()}
+    engine.set_real_name("alan ", "  Alan   Tremblay ")                 # any spelling, tidied up
+    assert real() == {"Al": "", "Alan": "Alan Tremblay", "Beth": ""}
+    engine.merge_singers(["Al"], "Big Al")                               # Alan isn't in this merge
+    assert real() == {"Al": "", "Alan": "Alan Tremblay", "Beth": ""}
+    engine.merge_singers(["Alan", "Big Al"], "Alan T")                   # the merged singer keeps the note
+    assert real() == {"Al": "Alan Tremblay", "Alan": "Alan Tremblay", "Beth": ""}
+    engine.set_real_name("Beth", "Beth Roy")
+    # Never in the song history, which the public page and phones get.
+    assert "Tremblay" not in str(engine.history()) and "Roy" not in str(engine.history())
+    engine.set_real_name("Beth", " ")                                    # blank removes it
+    assert real()["Beth"] == ""
+    with pytest.raises(EngineError, match="60 characters"):
+        engine.set_real_name("Beth", "x" * 61)
+
+
 def test_history_endpoints(client):
     assert client.get("/api/host/history").status_code == 401
     assert client.get("/api/public/history").json()["songs"] == []      # shared by default
@@ -49,6 +71,7 @@ def test_history_endpoints(client):
     data = client.get("/api/host/history").json()
     assert data["public"] is True and data["names"] == []
     assert client.post("/api/host/history/merge", json={"names": ["Solo"], "into": "Solo"}).status_code == 400
+    assert client.put("/api/host/history/real-name", json={"name": "Solo", "real_name": "Jo"}).json() == []
     client.put("/api/host/history/public", json={"on": False})
     got = client.get("/api/public/history")
     assert got.status_code == 404 and "hasn't shared" in got.json()["detail"]

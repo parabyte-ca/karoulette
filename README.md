@@ -1,7 +1,7 @@
 # Karoulette
 > Karaoke meets roulette. Self-hosted, multi-user karaoke night: guests join by QR code, queue YouTube karaoke videos from their phones, and sing one song per round in a fair rotation while a theme roulette spins each round.
 
-![Version](https://img.shields.io/badge/version-0.21.0-blue)
+![Version](https://img.shields.io/badge/version-0.22.0-blue)
 
 ## Overview
 Karoulette runs your karaoke party from one TV and everyone's phones. The TV (host screen) plays YouTube karaoke videos through the official YouTube player in a browser signed into YouTube Premium, so there are no ads. Guests scan a QR code, pick a display name and add as many songs as they like; the queue plays one song per singer per round, and each round spins a theme for everyone's picks. Everything syncs in real time and survives a container restart.
@@ -187,7 +187,7 @@ While a server stands by, guests who reach it directly see "standing by" and the
   `cosign verify ghcr.io/parabyte-ca/karoulette:latest --certificate-identity-regexp '^https://github.com/parabyte-ca/karoulette/' --certificate-oidc-issuer https://token.actions.githubusercontent.com`
 - **Automated checks**: the Security workflow (gitleaks over full history, CodeQL, Semgrep, Trivy image and config scans, pip-audit, npm audit, SBOM) runs on every PR and weekly; Dependabot opens weekly update PRs.
 - **Content-Security-Policy** is enforced (since 0.20.0): the browser only loads scripts, frames, images and fonts from this site, YouTube and Google Fonts. If something on the TV stops loading, set `CSP_MODE=report` in `.env` to log the blocked source in the browser console without blocking it, and report it.
-- **Song history** is public at `/history` unless you switch sharing off in Host admin > Song history.
+- **Song history** is public at `/history` unless you switch sharing off in Host admin > Song history. Real names you note for singers stay in Host admin and are never shared there.
 - **Backups** contain the PIN hash and the push signing key: keep the data folder on a snapshotted dataset with an offsite copy.
 
 ## Usage
@@ -204,7 +204,7 @@ While a server stands by, guests who reach it directly see "standing by" and the
 
 ### Host admin (`/host/admin`)
 - **Playlists** (Song history → Playlists): YouTube playlists of the original songs work straight away. For Spotify, create a free app at developer.spotify.com, add the redirect URI shown there (your HTTPS address + `/spotify`), and paste its Client ID. In Spotify's development mode, only accounts added under User Management can sign in.
-- **Song history**: every song from every event, with filters, stats (top singers, most-sung songs, songs per event), CSV export of what's showing, merging the names one singer has used, and **Awards** (all-time records, regulars, perfect attendance, streaks and newest voices). Phones show each singer's **personal bests**. Guests can see a read-only copy at `/history` unless you switch sharing off.
+- **Song history**: every song from every event, with filters, stats (top singers, most-sung songs, songs per event), CSV export of what's showing, merging the names one singer has used, private **real names** for each singer (Host admin only: never on the TV, phones or `/history`), and **Awards** (all-time records, regulars, perfect attendance, streaks and newest voices). Phones show each singer's **personal bests**. Guests can see a read-only copy at `/history` unless you switch sharing off.
 - **Events**: settings, singer order (move up/down, **Bouche!**, rejoin codes), round themes, phone remote, CSV export, the event **timeline** (who did what, filterable, CSV), **archive** (hide an event, keep its songs) and delete for good.
 - **Themes**: add, edit, weight, enable/disable, delete.
 - **YouTube**: search mode and estimated quota left today.
