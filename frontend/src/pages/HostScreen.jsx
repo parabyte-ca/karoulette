@@ -14,9 +14,12 @@ import Tour from "../components/Tour";
 import { markTourSeen, shouldShowTour } from "../lib/tour";
 
 const CHECK_KEY = "kq_premium_checked";
+const THEATRE_KEY = "kq_theatre";
+const INTRO_SECONDS = 8; // theatre mode shows who's singing for this long at the start of a song
+const OUTRO_SECONDS = 30; // and who's up next for this long at the end
 
 const TV_TOUR = [
-  { title: "📺 This is the TV screen", body: "Put this browser on the TV, full screen (⛶ or F11). Here's what's where: it takes a minute." },
+  { title: "📺 This is the TV screen", body: "Put this browser on the TV, full screen (F11). 🎬 Theatre fills the screen with the video during each song. Here's what's where: it takes a minute." },
   { target: '[data-tour="join"]', title: "Guests join here",
     body: "Guests scan this QR code, or open the address and type the code. When nothing is playing, the big screen shows it too." },
   { target: '[data-tour="queue"]', title: "The queue",
@@ -33,7 +36,7 @@ const TV_TOUR = [
     body: "❓ lists the keyboard shortcuts, replays this tour and opens the Help page for hosts and singers." },
 ];
 const SHORTCUTS = [["Space", "Pause or play the video"], ["N", "Skip the song"], ["G", "Start the song now"],
-  ["P", "Smoke break (pause or resume the queue)"], ["S", "Re-spin the theme"], ["H", "Show or hide the controls"], ["?", "Open this help"]];
+  ["P", "Smoke break (pause or resume the queue)"], ["S", "Re-spin the theme"], ["H", "Show or hide the controls"], ["T", "Theatre mode on or off"], ["?", "Open this help"]];
 
 function PremiumChecklist({ onContinue }) {
   const items = [
@@ -97,6 +100,10 @@ export default function HostScreen() {
   const [choosing, setChoosing] = useState(false);
   const [touring, setTouring] = useState(() => shouldShowTour("host-tv"));
   const [showHelp, setShowHelp] = useState(false);
+  const [theatre, setTheatre] = useState(() => {
+    try { return localStorage.getItem(THEATRE_KEY) !== "0"; } catch { return true; }
+  });
+  const [clock, setClock] = useState(null); // { t, d } from the player while theatre mode is on
   const { toasts, push } = useToasts();
   const playerRef = useRef(null);
   const hideTimer = useRef(null);
@@ -193,6 +200,16 @@ export default function HostScreen() {
     return () => { window.removeEventListener("mousemove", show); clearTimeout(hideTimer.current); };
   }, []);
 
+  const theatreRef = useRef(theatre);
+  theatreRef.current = theatre;
+  const toggleTheatre = useCallback(() => {
+    const next = !theatreRef.current;
+    setTheatre(next);
+    try { localStorage.setItem(THEATRE_KEY, next ? "1" : "0"); } catch { /* ignore */ }
+    // Theatre mode replaces the old full-screen button, so turning it on also goes full screen.
+    if (next && !document.fullscreenElement) document.documentElement.requestFullscreen?.()?.catch?.(() => {});
+  }, []);
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
@@ -202,11 +219,12 @@ export default function HostScreen() {
       else if (e.key === "h" || e.key === "H") setControlsVisible((v) => !v);
       else if (e.key === "g" || e.key === "G") act("start-now");
       else if (e.key === "p" || e.key === "P") act(pausedRef.current ? "resume-queue" : "pause-queue");
+      else if (e.key === "t" || e.key === "T") toggleTheatre();
       else if (e.key === "?") setShowHelp((v) => !v);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [act]);
+  }, [act, toggleTheatre]);
 
   const nowPlaying = state?.now_playing;
   const round = state?.round;
@@ -220,6 +238,16 @@ export default function HostScreen() {
   const setSpinning = !!sup?.spun_at && setSpinLeft > 0;
   const voteLeft = useCountdown(vote?.ends_at || null, serverNow, 0);
   pausedRef.current = !!state?.event.paused;
+  const theatreOn = theatre && !!nowPlaying && !gettingReady;
+
+  // In theatre mode, follow the video's clock to time the "now singing" and "up next" overlays.
+  useEffect(() => {
+    if (!theatreOn) { setClock(null); return undefined; }
+    const tick = () => setClock(playerRef.current?.time?.() ?? null);
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [theatreOn, nowPlaying?.id]);
 
   if (!checked) {
     return <PremiumChecklist onContinue={() => {
@@ -239,6 +267,11 @@ export default function HostScreen() {
   const upNext = state.queue[0];
   const idle = !nowPlaying;
   const showControls = controlsVisible || touring;
+  // Without a clock (player not ready yet), keep the singer showing.
+  const intro = !clock || clock.t < INTRO_SECONDS;
+  const outro = !!clock && clock.d > 0 && clock.d - clock.t <= OUTRO_SECONDS && !!upNext && !sup;
+  const tvClass = ["tv", superset && "is-superset", theatreOn && "theatre", theatreOn && showControls && "chrome",
+    theatreOn && (intro || showControls) && "show-now"].filter(Boolean).join(" ");
 
   const roundPanel = (
     <div className={`turn-panel round-panel ${spinning ? "spinning" : ""}`} data-tour="theme">
@@ -265,7 +298,7 @@ export default function HostScreen() {
                   result={sup.theme} duration={sup.spin_seconds} superset size={idle ? "xl" : "lg"} />
   ) : sup && <div className="theme-pill superset">{sup.theme}</div>;
   const supersetPanel = sup && (
-    <div className="side-card turn-panel superset-panel">
+    <div className={`side-card turn-panel superset-panel ${setSpinning ? "spinning" : ""}`}>
       <div className="label">★ Superset · everyone sings</div>
       {setTheme}
       {sup.inspired_by && !setSpinning && <div className="turn-sub small">Kicked off by “{decodeEntities(sup.inspired_by)}”</div>}
@@ -278,7 +311,7 @@ export default function HostScreen() {
   const newNames = new Set(state.guests.filter((g) => g.new_singer).map((g) => g.id));
 
   return (
-    <div className={`tv ${superset ? "is-superset" : ""}`}>
+    <div className={tvClass}>
       <header className="tv-top">
         <div className="tv-title">
           <span className="brand tiny">Kar<span>oulette</span></span>
@@ -385,6 +418,19 @@ export default function HostScreen() {
                     </div>
                   </>
                 )}
+              </div>
+            )}
+            {theatreOn && (
+              <div className="theatre-qr" data-testid="theatre-qr">
+                <img src={qrSrc} alt="Join QR code" />
+                <div className="join-code">Code <strong>{ev.join_code}</strong></div>
+              </div>
+            )}
+            {theatreOn && outro && (
+              <div className="theatre-next" aria-live="polite">
+                <div className="label">Up next</div>
+                <div className="now-name">{singers(upNext)}</div>
+                <div className="now-title">{decodeEntities(upNext.title)}</div>
               </div>
             )}
             <div className="reactions-layer" aria-hidden="true">
@@ -500,7 +546,8 @@ export default function HostScreen() {
         <Link className="btn" to="/host/admin" data-tour="admin">Admin</Link>
         <button className="btn" onClick={() => setShowHelp(true)} title="Help, shortcuts and tour" aria-label="Help"
                 data-tour="help">❓</button>
-        <button className="btn" onClick={() => document.documentElement.requestFullscreen?.()}>⛶</button>
+        <button className={`btn ${theatre ? "btn-on" : ""}`} onClick={toggleTheatre} aria-pressed={theatre}
+                title="Theatre mode (T): the video fills the screen during each song">🎬 Theatre</button>
         <button className="btn btn-danger" disabled={ev.status === "ended"}
                 onClick={() => act("end", "End this event for everyone? The queue will be cleared.")}>End event</button>
       </footer>

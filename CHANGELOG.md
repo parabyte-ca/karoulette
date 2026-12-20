@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.21.0] - 2026-12-20
+### Added
+- **Theatre mode on the TV.** During each song the YouTube video fills the whole screen (about twice the area of the normal layout). Only the join QR code and code stay, in the top-right corner. Who's singing shows for the first 8 seconds, who's up next for the last 30, and Superset votes and theme spins pop up over the video. Move the mouse to bring back the controls and the queue. Between songs, during "Get ready" and the smoke break, the normal layout returns.
+- Toggle it with **🎬 Theatre** in the TV controls or the <kbd>T</kbd> key. It's on by default and the TV's browser remembers the choice.
+
+### Changed
+- 🎬 Theatre replaces the ⛶ full-screen button; turning theatre mode on also goes full screen. <kbd>F11</kbd> and the checklist's **Go full screen** button still work.
+
 ## [0.20.0] - 2026-12-19
 ### Changed
 - **Content-Security-Policy enforced by default** (#33). `CSP_MODE` now defaults to `enforce`; `report` (console only) and `off` still work. `update.sh` warns when `.env` still says `CSP_MODE=report`, without changing it.

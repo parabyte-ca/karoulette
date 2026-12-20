@@ -47,6 +47,12 @@ const YouTubePlayer = forwardRef(function YouTubePlayer({ videoId, itemId, onEnd
       return level;
     },
     state: () => player.current?.getPlayerState?.() ?? -1,
+    /** Seconds played and the video's length, or null before the player is ready. */
+    time: () => {
+      const p = player.current;
+      if (!p?.getCurrentTime || !p?.getDuration) return null;
+      return { t: p.getCurrentTime() || 0, d: p.getDuration() || 0 };
+    },
   }));
 
   useEffect(() => {

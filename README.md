@@ -1,7 +1,7 @@
 # Karoulette
 > Karaoke meets roulette. Self-hosted, multi-user karaoke night: guests join by QR code, queue YouTube karaoke videos from their phones, and sing one song per round in a fair rotation while a theme roulette spins each round.
 
-![Version](https://img.shields.io/badge/version-0.20.0-blue)
+![Version](https://img.shields.io/badge/version-0.21.0-blue)
 
 ## Overview
 Karoulette runs your karaoke party from one TV and everyone's phones. The TV (host screen) plays YouTube karaoke videos through the official YouTube player in a browser signed into YouTube Premium, so there are no ads. Guests scan a QR code, pick a display name and add as many songs as they like; the queue plays one song per singer per round, and each round spins a theme for everyone's picks. Everything syncs in real time and survives a container restart.
@@ -9,7 +9,8 @@ Karoulette runs your karaoke party from one TV and everyone's phones. The TV (ho
 ## Features
 - **Host / TV screen** (`/host`): full-screen YouTube player, current singer, up next, queue, round and theme, QR code, join URL and code. High-contrast dark layout readable from across the room.
 - **YouTube Premium checklist** on first load of the TV screen in each browser session.
-- **Host controls**: start event, play/pause video, skip song, re-spin the round's theme, force or cancel a Superset, "play next" or remove any song, move singers up/down the order, **Bouche!** a singer (removes them, and the TV announces "[singer] has been BOUCHED!"), end event. Keyboard shortcuts on the TV: <kbd>Space</kbd> play/pause, <kbd>N</kbd> skip song, <kbd>S</kbd> re-spin, <kbd>G</kbd> start the song now, <kbd>P</kbd> pause/resume the queue, <kbd>H</kbd> show/hide controls, <kbd>?</kbd> help.
+- **Host controls**: start event, play/pause video, skip song, re-spin the round's theme, force or cancel a Superset, "play next" or remove any song, move singers up/down the order, **Bouche!** a singer (removes them, and the TV announces "[singer] has been BOUCHED!"), end event. Keyboard shortcuts on the TV: <kbd>Space</kbd> play/pause, <kbd>N</kbd> skip song, <kbd>S</kbd> re-spin, <kbd>G</kbd> start the song now, <kbd>P</kbd> pause/resume the queue, <kbd>H</kbd> show/hide controls, <kbd>T</kbd> theatre mode, <kbd>?</kbd> help.
+- **Theatre mode** (on by default, <kbd>T</kbd> or 🎬 Theatre to toggle): during each song the video fills the TV. Only the join QR stays in the corner; the singer, who's up next, votes, theme spins and the controls fade in when needed. Between songs the normal layout returns.
 - **Smoke break!** **🚬 Pause queue** (TV or remote) stops the song, puts it back at the front and holds the queue; the TV shows "Smoke break!" and phones say the music's on hold until **Resume**. Guests can keep adding songs.
 - **"Get ready" screen**: before each song the TV shows the singer's name, the song and a countdown (default 5 seconds, set per event in Host admin; 0 turns it off) so they can reach the mic. **Start now** skips the rest.
 - **Host remote** (`/host/remote/<event>`): control the night from your phone: pause/play, volume up/down, skip, stop, smoke break, start the song now, re-spin, Supersets, play next and remove. Scan the QR code from the TV's **📱 Remote** button and sign in with the host PIN.
@@ -194,7 +195,7 @@ While a server stands by, guests who reach it directly see "standing by" and the
 ### First event checklist
 1. **Sign in to YouTube Premium** in the browser on the TV (Chrome/Edge). Open youtube.com and confirm the Premium logo.
 2. Open `http://<server>:8095/host` on that browser and enter the host PIN.
-3. **Create the event** (e.g. "Saturday Singalong"), then tick the Premium checklist and press **Continue** (this click also lets the browser autoplay with sound). Press <kbd>F11</kbd> or the ⛶ button for full screen.
+3. **Create the event** (e.g. "Saturday Singalong"), then tick the Premium checklist and press **Continue** (this click also lets the browser autoplay with sound). Press <kbd>F11</kbd> for full screen, or **🎬 Theatre**, which also goes full screen.
 4. **Show the QR code**: it's on the TV with the join URL and a five-character code.
 5. **Guests join and add songs**: scan, enter a display name, and search. They can queue as many songs as they like, even before you start; the singer order is the order they joined.
 6. Press **▶ Start event**. Round 1's theme spins and the first song plays.
