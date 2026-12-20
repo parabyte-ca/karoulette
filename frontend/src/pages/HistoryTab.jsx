@@ -12,7 +12,7 @@ function SingerNames({ names, onChange, push }) {
   const [busy, setBusy] = useState(false);
   const shown = useMemo(() => {
     const f = filter.trim().toLocaleLowerCase("en-CA");
-    return names.filter((n) => !f || `${n.name} ${n.group}`.toLocaleLowerCase("en-CA").includes(f));
+    return names.filter((n) => !f || `${n.name} ${n.group} ${n.real_name}`.toLocaleLowerCase("en-CA").includes(f));
   }, [names, filter]);
   const toggle = (name) => {
     const next = picked.includes(name) ? picked.filter((p) => p !== name) : [...picked, name];
@@ -50,12 +50,65 @@ function SingerNames({ names, onChange, push }) {
             <label className="check">
               <input type="checkbox" checked={picked.includes(n.name)} onChange={() => toggle(n.name)} />
               <span><strong>{n.name}</strong>{n.group !== n.name && <span className="muted"> → {n.group}</span>}
+                {n.real_name && <span className="muted small"> ({n.real_name})</span>}
                 <span className="muted small"> · {n.songs} song{n.songs === 1 ? "" : "s"}</span></span>
             </label>
             {n.merged && n.group !== n.name && (
               <button className="btn btn-link small" disabled={busy} onClick={() => call("/api/host/history/unmerge", { name: n.name })}>
                 Unmerge</button>
             )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Host admin: the host's private note of each singer's real name. Never shown on the TV, phones or public history. */
+function RealNames({ names, onChange, push }) {
+  const singers = useMemo(() => {
+    const seen = new Map();
+    for (const n of names) {
+      const s = seen.get(n.group) || { group: n.group, real: n.real_name, also: [], songs: 0 };
+      if (n.name !== n.group) s.also.push(n.name);
+      s.songs += n.songs;
+      seen.set(n.group, s);
+    }
+    return [...seen.values()];
+  }, [names]);
+  const [drafts, setDrafts] = useState({});
+  const [filter, setFilter] = useState("");
+  const [busy, setBusy] = useState(false);
+  const noted = singers.filter((s) => s.real).length;
+  const f = filter.trim().toLocaleLowerCase("en-CA");
+  const shown = singers.filter((s) => !f || `${s.group} ${s.real} ${s.also.join(" ")}`.toLocaleLowerCase("en-CA").includes(f));
+  const save = async (s) => {
+    const value = (drafts[s.group] ?? s.real).trim();
+    if (value === s.real) return;
+    setBusy(true);
+    try {
+      onChange(await api("/api/host/history/real-name", { method: "PUT", body: { name: s.group, real_name: value } }));
+      setDrafts(({ [s.group]: _, ...rest }) => rest);
+      push(value ? `Saved ${s.group}'s real name.` : `Removed ${s.group}'s real name.`, "success");
+    } catch (e) { push(e.message, "error"); } finally { setBusy(false); }
+  };
+  return (
+    <details className="names-panel">
+      <summary>Real names ({noted} of {singers.length}) · private to Host admin</summary>
+      <p className="muted small">Note who each singer really is. Only you see these, here in Host admin: never on the TV,
+        phones or the shared song history. A merged singer shares one real name.</p>
+      <input type="search" placeholder="Find a singer or real name" value={filter} onChange={(e) => setFilter(e.target.value)}
+             aria-label="Find a singer or real name" />
+      <ul className="real-names">
+        {shown.map((s) => (
+          <li key={s.group}>
+            <label htmlFor={`real-${s.group}`}>
+              <strong>{s.group}</strong>
+              <span className="muted small">{s.also.length ? ` · also ${s.also.join(", ")}` : ""} · {s.songs} song{s.songs === 1 ? "" : "s"}</span>
+            </label>
+            <input id={`real-${s.group}`} aria-label={`Real name for ${s.group}`} value={drafts[s.group] ?? s.real} maxLength={60} placeholder="Real name" disabled={busy}
+                   onChange={(e) => setDrafts({ ...drafts, [s.group]: e.target.value })}
+                   onBlur={() => save(s)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
           </li>
         ))}
       </ul>
@@ -127,6 +180,7 @@ export default function HistoryTab({ push }) {
           link can see singers' names and songs)</span>
       </label>
       <SingerNames names={data.names} push={push} onChange={(names) => { setData({ ...data, names }); load(); }} />
+      <RealNames names={data.names} push={push} onChange={(names) => setData({ ...data, names })} />
       <SingersAdmin push={push} onChanged={load} />
       <SpotifySetup spotify={data.spotify} push={push}
                     onSaved={(clientId) => setData({ ...data, spotify: { ...data.spotify, client_id: clientId } })} />

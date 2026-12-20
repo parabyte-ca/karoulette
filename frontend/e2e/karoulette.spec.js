@@ -448,11 +448,24 @@ test("song history: every event's songs, merged singer names, CSV export and the
   expect(csv).toContain("date,time,event,singer");
   expect(csv).toContain("History Night,Alan,,Toto - Africa (Karaoke Version)");
 
+  // The host notes Alan's real name: one entry for the merged singer, kept after a reload, private to Host admin.
+  await admin.getByText(/Real names \(0 of \d+\)/).click();
+  await admin.getByLabel("Real name for Alan").fill("Alan Tremblay");
+  await admin.getByLabel("Real name for Alan").press("Enter");
+  await expect(admin.locator(".toast", { hasText: "Saved Alan's real name" })).toBeVisible();
+  await expect(admin.locator(".name-list")).toContainText("(Alan Tremblay)");
+  await admin.reload();
+  await admin.getByRole("button", { name: "Song history" }).click();
+  await admin.getByText(/Real names \(1 of \d+\)/).click();
+  await expect(admin.getByLabel("Real name for Alan")).toHaveValue("Alan Tremblay");
+
   // Guests can see it at /history until the host stops sharing it.
   const guestCtx = await phoneContext(browser);
   const guest = await guestCtx.newPage();
   await guest.goto("/history");
   await expect(guest.locator(".history-table")).toContainText("ABBA - Dancing Queen");
+  await expect(guest.locator("body")).not.toContainText("Tremblay");
+  expect(JSON.stringify(await (await guest.request.get("/api/public/history")).json())).not.toContain("Tremblay");
   await admin.getByText(/Share it with guests/).click();
   await guest.reload();
   await expect(guest.getByText("The host hasn't shared the song history.")).toBeVisible();

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.22.0] - 2026-12-20
+### Added
+- **Real names for singers**, in Host admin → Song history → Real names. Type who each singer really is next to their singer name; blank removes it. The real name belongs to the singer, so every name merged into them shares it, and a merge keeps a real name already noted.
+- Real names are private to Host admin: they're never sent to the TV, phones or the shared `/history` page. The Singer names list shows them in brackets and its search finds them.
+
 ## [0.21.0] - 2026-12-20
 ### Added
 - **Theatre mode on the TV.** During each song the YouTube video fills the whole screen (about twice the area of the normal layout). Only the join QR code and code stay, in the top-right corner. Who's singing shows for the first 8 seconds, who's up next for the last 30, and Superset votes and theme spins pop up over the video. Move the mouse to bring back the controls and the queue. Between songs, during "Get ready" and the smoke break, the normal layout returns.
