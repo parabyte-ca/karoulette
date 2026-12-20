@@ -213,7 +213,41 @@ ol.list.compact { list-style: decimal; padding-left: 1.4em; }
 .join-card img { width: 6.5em; height: 6.5em; background: #fff; border-radius: 10px; padding: 0.25em; flex: none; }
 
 .tv .toasts { right: auto; left: 1.5rem; bottom: 5rem; }
+.tv.theatre .toasts { bottom: auto; top: 1.5rem; }
 .controls { display: flex; gap: 0.5em; padding: 0.6em 1em; background: var(--chrome-strong); border-top: 1px solid var(--line); flex-wrap: wrap; transition: opacity 0.3s; font-size: 16px; }
+
+/* Theatre mode: during a song the video fills the screen. Only the join QR stays; the singer, the next song, votes,
+   spins and the controls fade in over the video when they're needed. Between songs the normal layout returns. */
+.btn-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tv.theatre { position: relative; }
+.tv.theatre:not(.chrome) { cursor: none; }
+.tv.theatre .tv-top { display: none; }
+.tv.theatre.is-superset { box-shadow: none; }
+.tv.theatre .tv-main { display: block; position: relative; padding: 0; }
+.tv.theatre .tv-stage { position: absolute; inset: 0; }
+.tv.theatre .player-wrap { position: absolute; inset: 0; border-radius: 0; box-shadow: none; }
+.tv.theatre .now-singing, .theatre-next { position: absolute; left: 2em; bottom: 2em; max-width: 60%; z-index: 3;
+  background: var(--chrome-strong); backdrop-filter: blur(6px); box-shadow: var(--shadow); transition: opacity 0.6s; }
+.tv.theatre .now-singing { opacity: 0; pointer-events: none; }
+.tv.theatre.show-now .now-singing { opacity: 1; }
+.tv.theatre.chrome .now-singing { bottom: 5.5em; }
+.theatre-next { display: flex; align-items: baseline; gap: 0.8em; flex-wrap: wrap; padding: 0.6em 1em; border-radius: var(--radius);
+  border: 1px solid var(--line); animation: fade-in 0.6s; }
+.tv.show-now .theatre-next { display: none; }
+@keyframes fade-in { from { opacity: 0; } }
+.theatre-qr { position: absolute; top: 1.2em; right: 1.2em; z-index: 3; display: flex; flex-direction: column; align-items: center;
+  gap: 0.2em; padding: 0.4em; background: var(--chrome-strong); border: 1px solid var(--line); border-radius: var(--radius); }
+.theatre-qr img { width: min(18vh, 12vw); aspect-ratio: 1; background: #fff; border-radius: 10px; padding: 0.25em; }
+.theatre-qr .join-code { font-size: 1em; }
+.tv.theatre.chrome .theatre-qr { opacity: 0; }
+.tv.theatre .tv-side { position: absolute; top: 1em; right: 1em; bottom: 1em; width: clamp(320px, 28vw, 620px); z-index: 4;
+  pointer-events: none; }
+.tv.theatre .tv-side > * { transition: opacity 0.4s; box-shadow: var(--shadow); }
+.tv.theatre:not(.chrome) .tv-side > :not(.vote-panel):not(.spinning) { opacity: 0; }
+.tv.theatre.chrome .tv-side, .tv.theatre .tv-side > .vote-panel, .tv.theatre .tv-side > .spinning { pointer-events: auto; }
+.tv.theatre.chrome .tv-side { bottom: 4.5em; }
+.tv.theatre:not(.chrome) .tv-side { top: calc(min(18vh, 12vw) + 4.5em); } /* votes and spins sit under the QR */
+.tv.theatre .controls { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; }
 
 /* Announcements over the video. The band is solid from 8% to 92% and the text keeps to the middle 80%, with room
    above and below, so no letter ever sits on a faded edge or spills onto the video. */

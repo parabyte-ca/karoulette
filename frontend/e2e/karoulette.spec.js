@@ -837,6 +837,59 @@ test("TV announcements stay on top of the video, inside their band, on every ski
   expect(await worst()).toBeLessThanOrEqual(1);
 });
 
+test("theatre mode: the video fills the TV during a song, the QR stays, and it's a remembered toggle", async ({ browser }) => {
+  const { ctx, ev, api } = await hostWithEvent(browser, "Theatre Night", { ready_seconds: 30 });
+  const alex = await joinPhone(browser, ev, "Alex");
+  const blake = await joinPhone(browser, ev, "Blake");
+  await queue(alex, "Africa");
+  await queue(blake, "Take On Me");
+  const tv = await openTv(ctx, ev);
+  await tv.setViewportSize({ width: 1920, height: 1080 });
+  await expect(tv.getByRole("button", { name: "🎬 Theatre" })).toHaveAttribute("aria-pressed", "true"); // on by default
+  await tv.getByRole("button", { name: "Start event" }).click();
+
+  // Get ready keeps the normal layout; the song itself goes theatre.
+  await expect(tv.locator(".get-ready")).toBeVisible();
+  await expect(tv.locator(".tv")).not.toHaveClass(/theatre/);
+  await tv.getByRole("button", { name: "Start now" }).click();
+  await expect(tv.locator(".tv")).toHaveClass(/theatre/);
+  await expect(tv.locator(".tv-top")).toBeHidden();
+  const video = await tv.locator(".player-wrap").boundingBox();
+  expect(video.width).toBe(1920);
+  expect(video.height).toBe(1080);
+  await expect(tv.locator(".theatre-qr")).toContainText(ev.join_code);
+  await expect(tv.locator(".now-singing")).toContainText("Alex");
+
+  // Once the controls hide themselves, the queue fades away; the QR and the singer stay.
+  await expect(tv.locator(".tv")).not.toHaveClass(/chrome/, { timeout: 10_000 });
+  await expect(tv.locator('[data-tour="queue"]')).toHaveCSS("opacity", "0");
+  await expect(tv.locator(".theatre-qr")).toHaveCSS("opacity", "1");
+  await expect(tv.locator(".now-singing")).toHaveCSS("opacity", "1");
+  // Moving the mouse brings the controls and the queue back over the video.
+  await tv.mouse.move(400, 400);
+  await tv.mouse.move(420, 420);
+  await expect(tv.locator(".tv")).toHaveClass(/chrome/);
+  await expect(tv.locator('[data-tour="queue"]')).toHaveCSS("opacity", "1");
+
+  // T turns it off, and the TV remembers that after a reload.
+  await tv.keyboard.press("t");
+  await expect(tv.locator(".tv")).not.toHaveClass(/theatre/);
+  await expect(tv.locator(".tv-top")).toBeVisible();
+  await tv.reload();
+  await expect(tv.locator(".now-singing")).toContainText("Alex");
+  await expect(tv.locator(".tv")).not.toHaveClass(/theatre/);
+  await expect(tv.getByRole("button", { name: "🎬 Theatre" })).toHaveAttribute("aria-pressed", "false");
+  await tv.getByRole("button", { name: "🎬 Theatre" }).click();
+  await expect(tv.locator(".tv")).toHaveClass(/theatre/);
+
+  // Between songs the full layout comes back.
+  await finishSong(api, ev);
+  await expect(tv.locator(".get-ready")).toContainText("Blake");
+  await expect(tv.locator(".tv")).not.toHaveClass(/theatre/);
+  await expect(tv.locator(".tv-top")).toBeVisible();
+  await ctx.close();
+});
+
 test("no Content-Security-Policy violations on any screen", async ({ browser }) => {
   const { ctx, ev } = await hostWithEvent(browser, "CSP Night", { themes_enabled: true });
   const violations = [];

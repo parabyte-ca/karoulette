@@ -161,7 +161,7 @@ export const HOST_HELP = [
       { id: "first-event", q: "How do I run my first event?", a: [
         "1. On the TV's browser, open `/host` and sign in with the host PIN.",
         "2. Type a name under **Start a new event** and tap **Create event**.",
-        "3. Tick the Premium checklist and press **Continue**. This click also lets the browser play sound. Press ⛶ or F11 for full screen.",
+        "3. Tick the Premium checklist and press **Continue**. This click also lets the browser play sound. Press F11 for full screen, or 🎬 Theatre (it goes full screen too).",
         "4. Guests scan the QR code and add songs.",
         "5. Press **▶ Start event**. Songs play one per singer per round, each after a short “Get ready” countdown.",
         "6. When you're done, press **End event** for the recap.",
@@ -199,6 +199,12 @@ export const HOST_HELP = [
         "- **P**: smoke break (pause or resume the queue)",
         "- **S**: re-spin the theme",
         "- **H**: show or hide the controls",
+        "- **T**: theatre mode on or off",
+      ] },
+      { id: "theatre", q: "How do I make the video bigger?", a: [
+        "Turn on **🎬 Theatre** in the TV controls, or press **T**. It's on unless you turn it off, and the TV remembers your choice.",
+        "During each song the video fills the whole screen. Only the join QR code stays in the corner. Who's singing shows for the first few seconds, who's up next for the last 30, and votes and theme spins pop up when they happen.",
+        "Move the mouse to bring back the controls and the queue. Between songs the TV goes back to the normal layout.",
       ] },
       { id: "remote", q: "Can I control it from my phone?", a: [
         "Yes. Press **📱 Remote** on the TV and scan the code, or open **📱 Remote** beside the event on the host page. Sign in with the host PIN to skip, pause, change the volume, start a Superset and manage the queue from anywhere in the room.",
