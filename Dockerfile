@@ -23,7 +23,7 @@ RUN go mod download \
       -o /usr/local/bin/litestream github.com/benbjohnson/litestream/cmd/litestream
 
 # ---- Stage 3: Python runtime
-FROM python:3.13-slim
+FROM python:3.15-slim
 ARG APP_UID=568
 ARG APP_GID=568
 ENV PYTHONDONTWRITEBYTECODE=1 \
