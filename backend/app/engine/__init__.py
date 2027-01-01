@@ -21,6 +21,7 @@ from .likes import LikesMixin
 from .lastcall import LastCallMixin
 from .playback import PlaybackMixin
 from .queue import QueueMixin
+from .repeats import RepeatsMixin
 from .singers import SingersMixin
 from .supersets import SupersetsMixin
 from .themes import ThemesMixin
@@ -28,7 +29,7 @@ from .views import ViewsMixin
 
 
 class Engine(EventsMixin, GuestsMixin, ThemesMixin, SupersetsMixin, QueueMixin, PlaybackMixin, LastCallMixin,
-             HistoryMixin, SingersMixin, AlertsMixin, AwardsMixin, LikesMixin, ViewsMixin,
+             HistoryMixin, SingersMixin, AlertsMixin, AwardsMixin, LikesMixin, RepeatsMixin, ViewsMixin,
              EngineBase):
     """Everything an event can do. See each mixin's module for its part."""
 

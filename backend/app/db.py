@@ -250,6 +250,22 @@ CREATE TABLE IF NOT EXISTS song_requests (            -- "Suggest a song for…"
 );
 CREATE INDEX IF NOT EXISTS idx_requests_to ON song_requests(to_guest_id, status);
 
+CREATE TABLE IF NOT EXISTS repeat_requests (          -- a pick refused as a repeat, waiting for the host
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    guest_id INTEGER NOT NULL REFERENCES guests(id) ON DELETE CASCADE,
+    duet_guest_id INTEGER REFERENCES guests(id) ON DELETE SET NULL,
+    video_id TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    channel TEXT NOT NULL DEFAULT '',
+    thumbnail TEXT NOT NULL DEFAULT '',
+    duration_s INTEGER,
+    status TEXT NOT NULL DEFAULT 'pending',        -- pending | allowed | declined
+    created_at REAL NOT NULL,
+    decided_at REAL
+);
+CREATE INDEX IF NOT EXISTS idx_repeat_requests ON repeat_requests(event_id, status);
+
 CREATE TABLE IF NOT EXISTS quota_ledger (
     day TEXT PRIMARY KEY,
     units_used INTEGER NOT NULL DEFAULT 0,

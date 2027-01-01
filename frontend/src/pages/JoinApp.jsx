@@ -204,7 +204,11 @@ function SearchPanel({ canAdd, limitNote, onAdd, push, setPick, partners, sugges
       setQ("");
       setForWho("");
     } catch (err) {
-      push(err.message, "error");
+      if (err.status === 409 && err.message.includes("host can still allow")) {  // a repeat, sent to the host
+        push(`🔁 Asked the host to allow a repeat of “${decodeEntities(r.title)}”. You'll hear back here.`, "info");
+        setResults(null);
+        setQ("");
+      } else push(err.message, "error");
     } finally {
       setAdding(null);
     }
@@ -248,9 +252,10 @@ function SearchPanel({ canAdd, limitNote, onAdd, push, setPick, partners, sugges
                 {r.already && <div className="r-already">Already sung or queued tonight</div>}
               </div>
               <button className={`btn ${setPick ? "btn-gold" : "btn-primary"}`}
-                      disabled={(!canAdd && !setPick && !suggestTo) || adding === r.video_id || (r.already && r.blocked)}
+                      disabled={(!canAdd && !setPick && !suggestTo) || adding === r.video_id || (r.already && r.blocked && !!suggestTo)}
+                      title={r.already && r.blocked && !suggestTo ? "Already sung or queued tonight: ask the host to allow a repeat" : undefined}
                       onClick={() => add(r)}>
-                {adding === r.video_id ? "…" : r.already && r.blocked ? "Taken" : suggestTo ? "🎁 Suggest" : setPick ? "★ Add" : "Add"}
+                {adding === r.video_id ? "…" : r.already && r.blocked ? (suggestTo ? "Taken" : "🔁 Ask host") : suggestTo ? "🎁 Suggest" : setPick ? "★ Add" : "Add"}
               </button>
             </li>
           ))}

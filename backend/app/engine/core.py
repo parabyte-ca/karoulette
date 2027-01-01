@@ -31,6 +31,11 @@ class EngineBase:
         self.outbox.append({"event_id": event_id, "guest_id": guest_id,
                             "message": {"type": type_, "data": data or {}}})
 
+    def emit_screens(self, event_id: int, type_: str, data: dict | None = None) -> None:
+        """A message for host connections only (the TV and the host remote), never phones."""
+        self.outbox.append({"event_id": event_id, "guest_id": None, "screens_only": True,
+                            "message": {"type": type_, "data": data or {}}})
+
     def notice(self, event_id: int, text: str, level: str = "info", guest_id: int | None = None,
                kind: str | None = None) -> None:
         """A toast for phones and the TV. ``kind`` tags notices the TV already shows as a big banner."""

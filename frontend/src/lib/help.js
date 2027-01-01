@@ -41,6 +41,7 @@ export const SINGER_HELP = [
       ] },
       { id: "taken", q: "Why does a song say “Taken” or “Already sung tonight”?", a: [
         "The host can stop the same song being sung twice in one night. Pick a different version or another song.",
+        "Really want it? Tap **🔁 Ask host**. The host sees your request and can allow a repeat; your phone tells you either way.",
       ] },
       { id: "refused", q: "Why was my song refused?", a: [
         "The host may have set a longest video length, a limit on how many songs each singer can have waiting, or a closing time (**last call**). The message under the search box says which.",
@@ -286,6 +287,10 @@ export const HOST_HELP = [
       ] },
       { id: "share-history", q: "Who can see the song history?", a: [
         "Anyone with the address can see `/history` unless you switch sharing off in Host admin → Song history.",
+      ] },
+      { id: "repeats", q: "Can I let someone sing a song again?", a: [
+        "Yes. When the no-repeats rule refuses a pick, it waits under **🔁 Repeat requests** on the host remote (and on the TV while its controls are showing). **Allow anyway** adds it for that singer in their next free round; their other limits still apply. **Decline** tells their phone.",
+        "To allow every repeat for a whole event, switch off **Prevent the same song twice in one event** in the event's settings.",
       ] },
       { id: "real-names", q: "Can I note who a singer really is?", a: [
         "Yes. In Host admin → Song history → **Real names**, type a real name next to any singer and press Enter. Leave it blank to remove it.",

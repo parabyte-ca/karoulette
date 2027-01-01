@@ -7,6 +7,7 @@ import { decodeEntities, formatDuration } from "../lib/format";
 import { singers } from "../lib/eta";
 import { Toasts, useToasts } from "../components/Toasts";
 import { SupersetChooser, SupersetLineup } from "../components/Superset";
+import RepeatRequests from "../components/RepeatRequests";
 
 /** The host's phone remote: playback, volume and queue control without walking to the TV. */
 export default function HostRemote() {
@@ -15,6 +16,7 @@ export default function HostRemote() {
   const [error, setError] = useState("");
   const { toasts, push } = useToasts();
   const [choosing, setChoosing] = useState(false);
+  const [repeatPing, setRepeatPing] = useState(0);
 
   useEffect(() => {
     api(`/api/host/events/${eventId}/state`).then((s) => setCode(s.event.join_code)).catch((e) => setError(e.message));
@@ -22,6 +24,7 @@ export default function HostRemote() {
 
   const onMessage = useCallback((msg) => {
     if (msg.type === "notice" && !msg.for_guest_id) push(msg.data.text, msg.data.level);
+    if (msg.type === "repeat_requests") setRepeatPing((n) => n + 1);
   }, [push]);
   const { state, connected, serverNow } = useEventSocket(code, { onMessage });
   useEffect(() => { applyAppearance(state?.appearance); }, [state?.appearance]);
@@ -112,6 +115,8 @@ export default function HostRemote() {
           <SupersetLineup superset={sup} />
         </section>
       )}
+
+      <RepeatRequests eventId={eventId} ping={`${repeatPing}:${np?.id}:${state.queue.length}`} push={push} />
 
       <section className="card">
         <h3>{sup ? "Then the queue" : "Queue"} ({state.queue.length})</h3>
