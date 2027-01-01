@@ -16,16 +16,18 @@ class QueueMixin:
         regular = [i for i in self._items(event_id, ("queued",)) if not i["set_id"] or i["set_id"] != in_set]
         return logic.play_order(regular, self._positions(event_id), ev["current_round"])
 
-    def queue_song(self, guest_id: int, video: dict, duet_guest_id: int | None = None) -> dict:
+    def queue_song(self, guest_id: int, video: dict, duet_guest_id: int | None = None,
+                   allow_repeat: bool = False) -> dict:
         """Singers add as many songs as they like; each lands in the next round they don't have a song in.
-        During a Superset, a singer's first pick is their Superset song."""
+        During a Superset, a singer's first pick is their Superset song. ``allow_repeat`` is the host's
+        override of the no-repeats rule; every other limit still applies."""
         guest = self._guest(guest_id)
         if guest["status"] != "active":
             raise EngineError("You're not in this event any more.", 403)
         ev = self.get_event(guest["event_id"])
         if ev["status"] == "ended":
             raise EngineError("This event has ended", 410)
-        if ev["config"]["prevent_duplicates"]:
+        if ev["config"]["prevent_duplicates"] and not allow_repeat:
             dup = logic.find_duplicate(self._items(ev["id"]), video["video_id"], video.get("title") or "")
             if dup:
                 self.log(ev["id"], "songs", f"{guest['display_name']} was refused “{logic.song_name(video.get('title') or '')}”: "
@@ -33,7 +35,10 @@ class QueueMixin:
                          guest_id=guest_id, refused="duplicate")
                 who = "you" if dup["guest_id"] == guest_id else self._guest(dup["guest_id"])["display_name"]
                 when = "is already in the queue" if dup["status"] == "queued" else "has already been sung tonight"
-                raise EngineError(f"“{logic.song_name(dup['title'])}” {when} (picked by {who}). Pick another!", 409)
+                asked = self._ask_host_for_repeat(ev, guest, video, duet_guest_id)
+                tail = " Pick another, or wait: the host can still allow it." if asked else " Pick another!"
+                raise EngineError(f"“{logic.song_name(dup['title'])}” {when} (picked by {who}).{tail}", 409,
+                                  keep_messages=asked)
         max_d = int(ev["config"]["max_duration_s"])
         if max_d and video.get("duration_s") and video["duration_s"] > max_d:
             raise EngineError(f"That video is longer than the {max_d // 60}-minute limit")

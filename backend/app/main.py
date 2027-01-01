@@ -286,7 +286,10 @@ def create_app(settings: Settings | None = None, start_ticker: bool = True,
         """Send typed messages now; the full state follows shortly, once per burst of changes."""
         event_ids = {m["event_id"] for m in messages} | set(extra_events)
         for m in messages:
-            await hub.send(m["event_id"], m["message"], m["guest_id"])
+            if m.get("screens_only"):
+                await hub.send_screens(m["event_id"], m["message"])
+            else:
+                await hub.send(m["event_id"], m["message"], m["guest_id"])
         try:
             jobs = engine.push_jobs(messages)
         except Exception:  # an alert must never break the queue
@@ -318,9 +321,14 @@ def create_app(settings: Settings | None = None, start_ticker: bool = True,
             try:
                 result = fn(*args)
             except EngineError as exc:
-                engine.drain()
-                raise HTTPException(exc.status, exc.message) from exc
-            messages = engine.drain()
+                kept = engine.drain()
+                error = exc
+            else:
+                error, messages = None, engine.drain()
+        if error:
+            if error.keep_messages and kept:  # e.g. a refused repeat the host can still allow
+                await broadcast(kept)
+            raise HTTPException(error.status, error.message) from error
         await broadcast(messages, {event_id} if event_id else set())
         return result
 
@@ -879,6 +887,22 @@ def create_app(settings: Settings | None = None, start_ticker: bool = True,
     async def remove_item(event_id: int, item_id: int):
         await run(engine.remove_item, event_id, item_id, event_id=event_id)
         return {"ok": True}
+
+    @app.get("/api/host/events/{event_id}/repeat-requests", dependencies=host)
+    async def repeat_requests(event_id: int):
+        get_event_or_404(event_id)
+        async with lock:
+            return engine.repeat_requests(event_id)
+
+    @app.post("/api/host/events/{event_id}/repeat-requests/{request_id}/{decision}", dependencies=host)
+    async def decide_repeat(event_id: int, request_id: int, decision: str):
+        if decision == "allow":
+            item = await run(engine.allow_repeat, event_id, request_id, event_id=event_id)
+            return {"ok": True, "item_id": item["id"]}
+        if decision == "decline":
+            await run(engine.decline_repeat, event_id, request_id, event_id=event_id)
+            return {"ok": True}
+        raise HTTPException(404, "Unknown decision")
 
     @app.post("/api/host/events/{event_id}/queue/{item_id}/flag", dependencies=host)
     async def host_flag(event_id: int, item_id: int):

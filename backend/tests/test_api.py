@@ -136,3 +136,26 @@ def test_search_marks_songs_already_queued(client):
     assert hit["already"] is True and hit["blocked"] is True                            # other channel, same song
     refused = client.post("/api/guest/queue", headers=auth, json={"video_id": "abcdefghijk"})
     assert refused.status_code == 409 and "already in the queue (picked by you)" in refused.json()["detail"]
+
+
+def test_repeat_request_endpoints(client):
+    login(client)
+    created = client.post("/api/host/events", json={"name": "Repeats", "config": {"superset_chance": 0}}).json()
+    eid, code = created["id"], created["join_code"]
+    tokens = [client.post("/api/guest/join", json={"code": code, "name": n}).json()["token"] for n in ("Ann", "Bo")]
+    ann, bo = ({"Authorization": f"Bearer {t}"} for t in tokens)
+    assert client.post("/api/guest/queue", json={"video_id": "abcdefghijk"}, headers=ann).status_code == 200
+    with client.websocket_connect(f"/ws/{code}") as host_ws, \
+            client.websocket_connect(f"/ws/{code}?token={tokens[0]}") as ann_ws:
+        host_ws.receive_json(), ann_ws.receive_json()  # the first state snapshots
+        res = client.post("/api/guest/queue", json={"video_id": "abcdefghijk"}, headers=bo)
+        assert res.status_code == 409 and "host can still allow it" in res.json()["detail"]
+        assert host_ws.receive_json() == {"type": "repeat_requests", "data": {"count": 1}}
+    [req] = client.get(f"/api/host/events/{eid}/repeat-requests").json()
+    assert req["name"] == "Bo" and req["first"]["name"] == "Ann"
+    assert client.post(f"/api/host/events/{eid}/repeat-requests/{req['id']}/maybe").status_code == 404
+    assert client.post(f"/api/host/events/{eid}/repeat-requests/{req['id']}/allow").status_code == 200
+    assert client.post(f"/api/host/events/{eid}/repeat-requests/{req['id']}/decline").status_code == 404
+    assert client.get(f"/api/host/events/{eid}/repeat-requests").json() == []
+    client.post("/api/host/logout")
+    assert client.get(f"/api/host/events/{eid}/repeat-requests").status_code == 401

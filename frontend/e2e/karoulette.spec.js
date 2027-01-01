@@ -239,6 +239,49 @@ test("host remote on a phone controls the TV", async ({ browser }) => {
   await expect(remote.locator(".status-card")).toContainText("Song Two");
 });
 
+test("repeat requests: a refused repeat waits on the host remote, which allows one and declines another", async ({ browser }) => {
+  const { ev } = await hostWithEvent(browser, "Repeat Night", { autoplay: false });
+  const alex = await joinPhone(browser, ev, "Alex");
+  const blake = await joinPhone(browser, ev, "Blake");
+  const pick = (phone, videoId, title) => phone.evaluate(async ([v, t]) => {
+    const res = await fetch("/api/guest/queue", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("kq_token")}` },
+      body: JSON.stringify({ video_id: v, title: t }),
+    });
+    return { status: res.status, detail: (await res.json()).detail };
+  }, [videoId, title]);
+  const encore = nextVideo();
+  const anthem = nextVideo();
+  expect((await pick(alex, encore, "Encore Song")).status).toBe(200);
+  expect((await pick(alex, anthem, "Anthem Song")).status).toBe(200);
+
+  const remoteCtx = await browser.newContext({ ...PHONE, storageState: HOST_SESSION });
+  const remote = await remoteCtx.newPage();
+  await remote.goto(`/host/remote/${ev.id}`);
+  await expect(remote.locator(".status-card")).toBeVisible();
+  await expect(remote.getByTestId("repeat-requests")).toHaveCount(0);
+
+  const refused = await pick(blake, encore, "Encore Song");
+  expect(refused.status).toBe(409);
+  expect(refused.detail).toContain("the host can still allow it");
+  const panel = remote.getByTestId("repeat-requests");
+  await expect(panel).toContainText("Repeat requests (1)");
+  await expect(panel).toContainText("Blake");
+  await expect(panel).toContainText("already waiting in the queue (Alex)");
+  await panel.getByRole("button", { name: "Allow anyway" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(blake.locator(".toast").filter({ hasText: "allowed your repeat" })).toBeVisible();
+  const queued = (await state(remoteCtx.request, ev)).queue.filter((q) => q.video_id === encore);
+  expect(queued.map((q) => q.guest_name).sort()).toEqual(["Alex", "Blake"]);
+
+  expect((await pick(blake, anthem, "Anthem Song")).status).toBe(409);
+  await expect(panel).toContainText("Anthem Song");
+  await panel.getByRole("button", { name: "Decline" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(blake.locator(".toast").filter({ hasText: "to once tonight" })).toBeVisible();
+});
+
 test("installable app and colour schemes", async ({ browser, request }) => {
   const manifest = await (await request.get("/manifest.webmanifest")).json();
   expect(manifest.start_url).toBe("/join");

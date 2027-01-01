@@ -1,7 +1,7 @@
 # Karoulette
 > Karaoke meets roulette. Self-hosted, multi-user karaoke night: guests join by QR code, queue YouTube karaoke videos from their phones, and sing one song per round in a fair rotation while a theme roulette spins each round.
 
-![Version](https://img.shields.io/badge/version-0.22.0-blue)
+![Version](https://img.shields.io/badge/version-0.23.0-blue)
 
 ## Overview
 Karoulette runs your karaoke party from one TV and everyone's phones. The TV (host screen) plays YouTube karaoke videos through the official YouTube player in a browser signed into YouTube Premium, so there are no ads. Guests scan a QR code, pick a display name and add as many songs as they like; the queue plays one song per singer per round, and each round spins a theme for everyone's picks. Everything syncs in real time and survives a container restart.
@@ -128,7 +128,7 @@ All settings live in `.env` (see `.env.example`).
 | `TZ` | `America/Toronto` | Container time zone (last call times use it) |
 | `STATE_COALESCE_MS` | `60` | How long the server gathers a burst of changes before sending everyone one update |
 
-**Per-event settings** (Host admin → Events): **themes on/off** (default off), random Superset chance per round (default 0 %), Superset vote length (default 60 s), recent-theme window (default 3), prevent duplicate songs (default on), SafeSearch (off / moderate / strict), longest video allowed (default 15 min), autoplay, **"Get ready" countdown** (default 5 s, 0 = off) and **songs each singer can have waiting** (default 0 = no limit) and **last call** (a closing time, blank = none).
+**Per-event settings** (Host admin → Events): **themes on/off** (default off), random Superset chance per round (default 0 %), Superset vote length (default 60 s), recent-theme window (default 3), prevent duplicate songs (default on; the host can still allow a refused repeat, see below), SafeSearch (off / moderate / strict), longest video allowed (default 15 min), autoplay, **"Get ready" countdown** (default 5 s, 0 = off) and **songs each singer can have waiting** (default 0 = no limit) and **last call** (a closing time, blank = none).
 
 **Quota maths**: a new search costs about 101 units (100 for `search.list` + 1 for `videos.list`), so the default 10,000-unit daily quota covers roughly 99 fresh searches; repeated searches within 24 hours are served from the cache for free. Quota resets at midnight Pacific time.
 
@@ -204,6 +204,7 @@ While a server stands by, guests who reach it directly see "standing by" and the
 
 ### Host admin (`/host/admin`)
 - **Playlists** (Song history → Playlists): YouTube playlists of the original songs work straight away. For Spotify, create a free app at developer.spotify.com, add the redirect URI shown there (your HTTPS address + `/spotify`), and paste its Client ID. In Spotify's development mode, only accounts added under User Management can sign in.
+- **Repeat requests**: when the no-repeats rule refuses a pick (the search shows **🔁 Ask host** for songs already sung or queued tonight), it waits on the host remote, and on the TV while its controls are showing. **Allow anyway** queues it for that singer under the usual rules (their next free round; song limit, video length, last call and Superset still apply); **Decline** tells their phone. Up to 3 can wait per singer; they drop out if the singer leaves or the event ends.
 - **Song history**: every song from every event, with filters, stats (top singers, most-sung songs, songs per event), CSV export of what's showing, merging the names one singer has used, private **real names** for each singer (Host admin only: never on the TV, phones or `/history`), and **Awards** (all-time records, regulars, perfect attendance, streaks and newest voices). Phones show each singer's **personal bests**. Guests can see a read-only copy at `/history` unless you switch sharing off.
 - **Events**: settings, singer order (move up/down, **Bouche!**, rejoin codes), round themes, phone remote, CSV export, the event **timeline** (who did what, filterable, CSV), **archive** (hide an event, keep its songs) and delete for good.
 - **Themes**: add, edit, weight, enable/disable, delete.

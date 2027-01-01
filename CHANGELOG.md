@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.23.0] - 2027-01-01
+### Added
+- **Repeat requests: the host can override the no-repeats rule.** When "Prevent the same song twice in one event" refuses a pick, it's saved as a request instead of thrown away, and the singer's phone says the host can still allow it. In search results, songs already sung or queued tonight now show **🔁 Ask host** instead of a greyed-out "Taken".
+- Requests appear on the host remote, and on the TV while its controls are showing, with who picked or sang the song first. **Allow anyway** queues it for that singer in their next free round; every other limit still applies (songs per singer, video length, last call, Superset). **Decline** keeps the rule. Either way the singer's phone is told and the event timeline notes it.
+- Asking twice for the same song keeps one request; each singer can have up to 3 waiting. Requests drop out when the singer leaves or the event ends. Turning the rule off for the whole event still works as before.
+
 ## [0.22.0] - 2026-12-20
 ### Added
 - **Real names for singers**, in Host admin → Song history → Real names. Type who each singer really is next to their singer name; blank removes it. The real name belongs to the singer, so every name merged into them shares it, and a merge keeps a real name already noted.

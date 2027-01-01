@@ -37,10 +37,11 @@ UNKNOWN_DURATION_S = 240  # what the recap and wait estimates assume when YouTub
 
 
 class EngineError(Exception):
-    def __init__(self, message: str, status: int = 400):
+    def __init__(self, message: str, status: int = 400, keep_messages: bool = False):
         super().__init__(message)
         self.message = message
         self.status = status
+        self.keep_messages = keep_messages  # still send what was queued to go out (e.g. a note to the host)
 
 
 def hash_token(token: str) -> str:

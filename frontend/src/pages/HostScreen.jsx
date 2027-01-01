@@ -12,6 +12,7 @@ import { Toasts, useToasts } from "../components/Toasts";
 import { singers } from "../lib/eta";
 import Tour from "../components/Tour";
 import { markTourSeen, shouldShowTour } from "../lib/tour";
+import RepeatRequests from "../components/RepeatRequests";
 
 const CHECK_KEY = "kq_premium_checked";
 const THEATRE_KEY = "kq_theatre";
@@ -95,6 +96,7 @@ export default function HostScreen() {
   const [playerState, setPlayerState] = useState(-1);
   const [reactions, setReactions] = useState([]);
   const [bouched, setBouched] = useState(null);
+  const [repeatPing, setRepeatPing] = useState(0);
   const [cheers, setCheers] = useState({ itemId: null, count: 0 });
   const [showRemote, setShowRemote] = useState(false);
   const [choosing, setChoosing] = useState(false);
@@ -147,6 +149,9 @@ export default function HostScreen() {
           setSupersetFlash({ theme: d.spun ? null : d.theme?.name || "your pick" });
           setTimeout(() => setSupersetFlash(null), 4000);
         }
+        break;
+      case "repeat_requests":
+        setRepeatPing((n) => n + 1);
         break;
       case "song_flagged":
         push(`⚑ “${decodeEntities(d.title)}” was flagged as off-theme (${d.count})`, "warning");
@@ -475,6 +480,11 @@ export default function HostScreen() {
             </div>
           )}
           {sup ? !(idle && setSpinning) && supersetPanel : themesOn && !(idle && spinning) && roundPanel}
+
+          {showControls && (
+            <RepeatRequests eventId={eventId} ping={`${repeatPing}:${nowPlaying?.id}:${state.queue.length}`} push={push}
+                            Wrap="div" className="side-card" />
+          )}
 
           <div className="side-card grow" data-tour="queue">
             <div className="label">{sup ? "Then the queue" : "Up next · Queue"} ({state.queue.length})</div>
